@@ -1,0 +1,17 @@
+/* Styles used by both the admin login and the admin layout */
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.admin-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.admin-brand-text strong { font-size: 15px; }
+.admin-brand-text span { font-size: 11px; opacity: 0.85; }
+
+@media (max-width: 480px) {
+  .admin-brand-text span { display: none; }
+}

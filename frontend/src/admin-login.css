@@ -1,0 +1,60 @@
+/* ===== Admin login: same layout as the patient login, different colors ===== */
+.auth-admin {
+  --admin-900: #0b2f35;
+  --admin-700: #14504f;
+  --admin-mint: #8fd9c0;
+}
+
+/* Left panel: deep teal with a faint grid instead of plain green */
+.auth-admin .auth-brand {
+  background-color: var(--admin-900);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* No yellow: mint bullets and a mint heartbeat line */
+.auth-admin .auth-brand-copy li::before { background: var(--admin-mint); }
+.auth-admin .auth-ecg path { stroke: var(--admin-mint); }
+
+/* "Staff only" badge */
+.admin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #dcefee;
+  color: var(--admin-700);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.admin-pill-dark {
+  margin-bottom: 18px;
+  background: rgba(143, 217, 192, 0.14);
+  border: 1px solid rgba(143, 217, 192, 0.35);
+  color: var(--admin-mint);
+}
+
+/* Form side: teal instead of green */
+.auth-admin .auth-main { background: #f1f6f6; }
+.auth-admin .auth-title { color: var(--admin-900); }
+.auth-admin .auth-btn { background: var(--admin-700); }
+.auth-admin .auth-btn:hover {
+  background: var(--admin-900);
+  box-shadow: 0 6px 16px rgba(11, 47, 53, 0.28);
+}
+.auth-admin .auth-input:focus {
+  border-color: var(--admin-700);
+  box-shadow: 0 0 0 4px rgba(20, 80, 79, 0.16);
+}
+.auth-admin .auth-input-wrap:focus-within .auth-input-icon { color: var(--admin-700); }
+.auth-admin .auth-toggle:hover { color: var(--admin-700); background: #e4f0ef; }
+.auth-admin .auth-help { color: var(--admin-700); }
+.auth-admin .auth-help:hover { background: #dcefee; }
+.auth-admin .auth-link { color: var(--admin-700); }
+.auth-admin .auth-mobile-brand { color: var(--admin-900); }

@@ -1,0 +1,34 @@
+.role-switch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 22px;
+  border-radius: 10px;
+  background: #e3ede7;
+}
+
+.role-tab {
+  flex: 1;
+  padding: 9px 12px;
+  border-radius: 7px;
+  text-align: center;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: background 0.15s, color 0.15s;
+}
+.role-tab:hover { color: var(--green-900); }
+
+/* Patient selected: white tab */
+.role-tab.active {
+  background: #fff;
+  color: var(--green-900);
+  box-shadow: 0 1px 3px rgba(23, 72, 58, 0.15);
+}
+
+/* Admin selected: deep teal tab, matching the admin login page */
+.role-tab.admin.active {
+  background: #0b2f35;
+  color: #fff;
+}

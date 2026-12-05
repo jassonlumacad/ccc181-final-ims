@@ -1,0 +1,46 @@
+.form-title { font-size: 20px; margin: 0 0 2px; color: var(--green-900); }
+.form-sub { font-size: 13px; color: var(--muted); margin: 0 0 16px; }
+
+select.input {
+  appearance: none; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b7c74' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; padding-right: 34px;
+}
+
+.radio-row { display: flex; gap: 20px; font-size: 14px; }
+.radio-row label { display: flex; align-items: center; gap: 6px; font-weight: 400; margin: 0; cursor: pointer; }
+.radio-row input { accent-color: var(--green-700); }
+
+.note {
+  background: var(--green-100); color: var(--muted); font-size: 12px;
+  border-radius: 8px; padding: 10px 12px; margin-bottom: 14px;
+}
+
+.check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 6px 0 4px; }
+.check-row input { accent-color: var(--green-700); width: 16px; height: 16px; }
+
+.success-icon {
+  width: 48px; height: 48px; border-radius: 50%; background: var(--green-100);
+  color: var(--green-700); font-size: 24px; display: flex; align-items: center;
+  justify-content: center; margin: 0 auto 10px;
+}
+.modal-center { text-align: center; }
+.modal-center p { font-size: 13px; color: var(--muted); margin: 4px 0 16px; }
+
+
+/* ---- Registration: two-column form on tablet and desktop ----
+   Paste at the very bottom of extra.css */
+
+/* Note box (matches the gray note in the Figma) */
+.register-page .note {
+  background: #eef3f0; border-radius: 6px; padding: 8px 10px;
+  font-size: 12px; color: var(--muted); margin-bottom: 14px;
+}
+
+@media (min-width: 768px) {
+  /* Wider card just for Register */
+  #root > .page.register-page { max-width: 680px; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+  .form-grid .span-2 { grid-column: 1 / -1; }
+}
