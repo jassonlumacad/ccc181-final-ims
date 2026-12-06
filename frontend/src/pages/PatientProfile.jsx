@@ -4,6 +4,7 @@ import { getAppointments, toTime } from '../data/appointmentStore';
 import { getDocuments } from '../data/documentsData';
 import { users } from '../data/mockData';
 import { getPassword, setPassword } from '../data/authStore';
+import EyeIcon from '../components/EyeIcon';
 import '../admin-password.css';
 
 function StatusBadge({ status }) {
@@ -124,6 +125,10 @@ export default function PatientProfile() {
   const [pwErrors, setPwErrors] = useState({});
   const [pwSaved, setPwSaved] = useState(false);
 
+  // Show/hide password (eye icon): one true/false value per field
+  const [pwVisible, setPwVisible] = useState({ current: false, next: false, confirm: false });
+  const togglePw = (key) => setPwVisible((v) => ({ ...v, [key]: !v[key] }));
+
   const pwChecks = [
     { label: 'At least 8 characters', ok: pwForm.next.length >= 8 },
     { label: 'One uppercase and one lowercase letter', ok: /[A-Z]/.test(pwForm.next) && /[a-z]/.test(pwForm.next) },
@@ -140,9 +145,10 @@ export default function PatientProfile() {
     setPwOpen(false);
     setPwForm({ current: '', next: '', confirm: '' });
     setPwErrors({});
+    setPwVisible({ current: false, next: false, confirm: false });
   }
 
-    function submitPw(e) {
+  function submitPw(e) {
     e.preventDefault();
     const email = (user.email || '').toLowerCase();
 
@@ -181,6 +187,7 @@ export default function PatientProfile() {
     setPwSaved(true);
     setTimeout(() => setPwSaved(false), 3500);
   }
+
   // Registered accounts store the name as "Last, First M." (the demo account uses "First Last")
   const hasComma = user.name?.includes(',');
   const [commaLast, commaRest] = hasComma ? user.name.split(/,(.+)/) : [];
@@ -362,15 +369,25 @@ export default function PatientProfile() {
                 {PW_FIELDS.map((f) => (
                   <div className="field" key={f.key}>
                     <label htmlFor={`pwp-${f.key}`}>{f.label} <span className="req">*</span></label>
-                    <input
-                      id={`pwp-${f.key}`}
-                      className={`input ${pwErrors[f.key] ? 'error' : ''}`}
-                      type="password"
-                      autoComplete={f.autoComplete}
-                      placeholder={f.placeholder}
-                      value={pwForm[f.key]}
-                      onChange={updatePw(f.key)}
-                    />
+                    <div className="pw-input-wrap">
+                      <input
+                        id={`pwp-${f.key}`}
+                        className={`input ${pwErrors[f.key] ? 'error' : ''}`}
+                        type={pwVisible[f.key] ? 'text' : 'password'}
+                        autoComplete={f.autoComplete}
+                        placeholder={f.placeholder}
+                        value={pwForm[f.key]}
+                        onChange={updatePw(f.key)}
+                      />
+                      <button
+                        type="button"
+                        className="pw-toggle"
+                        onClick={() => togglePw(f.key)}
+                        aria-label={pwVisible[f.key] ? `Hide ${f.label}` : `Show ${f.label}`}
+                      >
+                        <EyeIcon off={pwVisible[f.key]} />
+                      </button>
+                    </div>
                     {pwErrors[f.key] && <div className="field-error">{pwErrors[f.key]}</div>}
                   </div>
                 ))}
