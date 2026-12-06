@@ -1,0 +1,55 @@
+/* ---- Admin: Patient Records ---- */
+
+.pt-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pt-head .btn { width: auto; padding: 10px 18px; }
+
+.pt-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 280px) 170px;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.pt-table-wrap { overflow-x: auto; }
+
+.pt-actions { display: flex; gap: 6px; }
+.pt-actions .btn { width: auto; padding: 6px 14px; font-size: 12px; }
+
+.pt-empty { text-align: center; padding: 40px 16px; }
+.pt-empty h3 { margin: 0 0 4px; font-size: 15px; }
+.pt-empty p { margin: 0; font-size: 12px; color: var(--muted, #5d6b65); }
+
+.pt-footer { font-size: 12px; color: var(--muted, #5d6b65); margin: 10px 2px 0; }
+
+/* Add / Update form: two columns, wider pop-up */
+.modal:has(.pt-form) {
+  max-width: 640px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.pt-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 14px;
+}
+.pt-grid .input.error {
+  border-color: #c0392b;
+  background: #fdf1f0;
+}
+.pt-error {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #c0392b;
+}
+
+@media (max-width: 600px) {
+  .pt-filters { grid-template-columns: 1fr; }
+  .pt-grid { grid-template-columns: 1fr; }
+}
