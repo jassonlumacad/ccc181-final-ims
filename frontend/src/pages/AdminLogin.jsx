@@ -220,7 +220,7 @@ export default function AdminLogin() {
           <div className="modal-head">
             <h3>Help</h3>
           </div>
-          <p className="modal-sub">Quick guide to using InfirmarySync.</p>
+          <p className="modal-sub">Quick guide to using IMS.</p>
           {HELP_ITEMS.map((h) => (
             <div className="help-row" key={h.title}>
               <div>
