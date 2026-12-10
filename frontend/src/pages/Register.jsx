@@ -77,6 +77,7 @@ export default function Register() {
   const navigate = useNavigate();
   const [form, setForm] = useState({
     lastName: '', firstName: '', middleInitial: '', email: '', idNumber: '', role: 'Student',
+    phone: '', birthdate: '', sex: '', address: '',
     course: '', year: '', department: '', position: '',
     password: '', confirm: '', agree: false,
   });
@@ -99,6 +100,12 @@ export default function Register() {
     if (!form.email.trim()) e.email = req;
     else if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) e.email = 'Please enter a valid email address.';
     if (!form.idNumber.trim()) e.idNumber = req;
+    if (!form.phone.trim()) e.phone = req;
+    else if (!/^09\d{9}$/.test(form.phone.replace(/\s|-/g, ''))) e.phone = 'Enter a valid number, e.g. 09XX XXX XXXX.';
+    if (!form.birthdate) e.birthdate = req;
+    else if (new Date(form.birthdate) > new Date()) e.birthdate = 'Birthdate cannot be in the future.';
+    if (!form.sex) e.sex = 'Please select your sex.';
+    if (!form.address.trim()) e.address = req;
     if (isStudent) {
       if (!form.course) e.course = 'Please select your course.';
       if (!form.year) e.year = 'Please select your year level.';
@@ -146,6 +153,7 @@ export default function Register() {
     registered.push({
       email, password: form.password, role: 'patient', name, firstName,
       idNumber: idNum, userType: form.role,
+      phone: form.phone.trim(), birthdate: form.birthdate, sex: form.sex, address: form.address.trim(),
       course: isStudent ? form.course : '', year: isStudent ? form.year : '',
       department: !isStudent ? form.department : '', position: !isStudent ? form.position : '',
     });
@@ -221,6 +229,55 @@ export default function Register() {
               onChange={(e) => set('idNumber', e.target.value)}
             />
             {errors.idNumber && <div className="field-error">{errors.idNumber}</div>}
+          </div>
+
+          <div className="field">
+            <label>Phone *</label>
+            <input
+              className={`input ${errors.phone ? 'error' : ''}`}
+              type="tel"
+              placeholder="09XX XXX XXXX"
+              value={form.phone}
+              onChange={(e) => set('phone', e.target.value)}
+            />
+            {errors.phone && <div className="field-error">{errors.phone}</div>}
+          </div>
+
+          <div className="field">
+            <label>Birthdate *</label>
+            <input
+              className={`input ${errors.birthdate ? 'error' : ''}`}
+              type="date"
+              value={form.birthdate}
+              onChange={(e) => set('birthdate', e.target.value)}
+            />
+            {errors.birthdate && <div className="field-error">{errors.birthdate}</div>}
+          </div>
+
+          <div className="field">
+            <label>Sex *</label>
+            <select
+              className={`input ${errors.sex ? 'error' : ''}`}
+              value={form.sex}
+              onChange={(e) => set('sex', e.target.value)}
+            >
+              <option value="">Select…</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Prefer not to say">Prefer not to say</option>
+            </select>
+            {errors.sex && <div className="field-error">{errors.sex}</div>}
+          </div>
+
+          <div className="field">
+            <label>Address *</label>
+            <input
+              className={`input ${errors.address ? 'error' : ''}`}
+              placeholder="Street, Barangay, City"
+              value={form.address}
+              onChange={(e) => set('address', e.target.value)}
+            />
+            {errors.address && <div className="field-error">{errors.address}</div>}
           </div>
 
           <div className="field span-2">

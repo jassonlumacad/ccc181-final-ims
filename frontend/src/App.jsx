@@ -17,8 +17,11 @@ import AdminAppointmentDetails from './pages/AdminAppointmentDetails';
 import AdminConsultationForm from './pages/AdminConsultationForm';
 import AdminConsultationPrint from './pages/AdminConsultationPrint';
 import AdminChangePassword from './pages/AdminChangePassword';
-import AdminPlaceholder from './pages/AdminPlaceholder';
 import AdminPatients from './pages/AdminPatients';
+import AdminMedicines from './pages/AdminMedicines';
+import AdminMedicineForm from './pages/AdminMedicineForm';
+import AdminMedicineIssue from './pages/AdminMedicineIssue';
+import AdminDocuments from './pages/AdminDocuments';
 
 export default function App() {
   return (
@@ -55,8 +58,11 @@ export default function App() {
           <Route path="appointments/:email/:id/consultation" element={<AdminConsultationForm />} />
           <Route path="appointments/:email/:id/print" element={<AdminConsultationPrint />} />
           <Route path="patients" element={<AdminPatients />} />
-          <Route path="medicines" element={<AdminPlaceholder title="Medicine Inventory" />} />
-          <Route path="documents" element={<AdminPlaceholder title="Document Issuance" />} />
+          <Route path="medicines" element={<AdminMedicines />} />
+          <Route path="medicines/new" element={<AdminMedicineForm />} />
+          <Route path="medicines/issue" element={<AdminMedicineIssue />} />
+          <Route path="medicines/:id/edit" element={<AdminMedicineForm />} />
+          <Route path="documents" element={<AdminDocuments />} />
           <Route path="password" element={<AdminChangePassword />} />
         </Route>
 

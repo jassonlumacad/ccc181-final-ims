@@ -1,4 +1,5 @@
 import { currentEmail } from './appointmentStore';
+import { getIssuedDocuments } from './issuanceStore';
 
 const DEMO_EMAIL = 'jasson.lumacad@msunaawan.edu.ph';
 
@@ -36,7 +37,27 @@ export const myDocuments = [
   },
 ];
 
-// Only the demo account has documents. Everyone else sees "No documents yet".
+// Documents issued by the admin (Document Issuance page) for this patient's email
+function issuedFor(email) {
+  const wanted = String(email).toLowerCase();
+  if (!wanted) return [];
+  return getIssuedDocuments()
+    .filter((d) => d.email && d.email.toLowerCase() === wanted)
+    .map((d) => ({
+      id: `issued-${d.id}`,
+      ref: d.ref,
+      title: d.type,
+      description: d.purpose,
+      purpose: d.purpose,
+      issued: d.date,
+      issuedBy: d.issuedBy,
+      body: d.body,
+    }));
+}
+
+// The demo account keeps its sample documents. Every account also gets the
+// documents the admin issued to its email. No documents -> "No documents yet".
 export function getDocuments(email = currentEmail()) {
-  return email === DEMO_EMAIL ? myDocuments : [];
+  const issued = issuedFor(email);
+  return email === DEMO_EMAIL ? [...issued, ...myDocuments] : issued;
 }

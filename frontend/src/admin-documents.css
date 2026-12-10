@@ -1,0 +1,65 @@
+/* Medical Document Issuance page */
+
+.dc-grid { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; margin-top: 12px; }
+@media (min-width: 900px) {
+  .dc-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.dc-card { padding: 18px; }
+.dc-card textarea.input { resize: vertical; font-family: inherit; }
+.dc-heading { font-size: 14px; margin: 0 0 10px; color: var(--green-900, #1a4a3a); }
+
+.dc-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 520px) {
+  .dc-row2 { grid-template-columns: 1fr; }
+}
+
+/* Buttons: normal width, side by side */
+.dc-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.dc-actions .btn { width: auto; flex: 0 0 auto; min-width: 120px; margin: 0; }
+.dc-actions .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.dc-preview-actions { justify-content: flex-end; }
+
+/* Search dropdown */
+.dc-combo { position: relative; }
+.dc-combo-list {
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20;
+  list-style: none; margin: 0; padding: 4px; max-height: 220px; overflow-y: auto;
+  background: #fff; border: 1px solid #cfdad4; border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}
+.dc-combo-item {
+  display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px;
+  border-radius: 6px; font-size: 13px; cursor: pointer;
+}
+.dc-combo-item:hover { background: #eef3f0; }
+.dc-combo-item.is-selected { background: #e3f0ea; font-weight: 600; }
+.dc-combo-hint { font-size: 11px; color: var(--muted, #6b7c74); white-space: nowrap; }
+.dc-combo-empty { padding: 8px 10px; font-size: 13px; color: var(--muted, #6b7c74); }
+
+/* Document preview (the paper) */
+.dc-paper {
+  min-height: 240px; padding: 22px 24px; background: #fff;
+  border: 1px solid var(--border, #cfdad4); border-radius: 8px; font-size: 13px;
+}
+.dc-paper-head { display: flex; align-items: center; justify-content: center; gap: 12px; text-align: left; }
+.dc-paper-head img { width: 44px; height: 44px; object-fit: contain; }
+.dc-paper-head strong { display: block; font-size: 14px; }
+.dc-paper-head span { font-size: 12px; color: var(--muted, #6b7c74); }
+.dc-paper-title { margin: 14px 0; text-align: center; font-size: 15px; letter-spacing: 0.06em; }
+.dc-paper-body { margin: 0 0 14px; line-height: 1.6; }
+.dc-paper-hint { margin: 30px 0; text-align: center; font-size: 12px; color: var(--muted, #6b7c74); }
+.dc-paper-info {
+  display: grid; gap: 4px; padding: 10px 0;
+  border-top: 1px solid var(--border, #cfdad4); border-bottom: 1px solid var(--border, #cfdad4);
+}
+.dc-paper-sign { margin: 28px 0 0 auto; width: 200px; text-align: center; }
+.dc-paper-sign span { display: block; padding-top: 24px; border-bottom: 1px solid #333; font-weight: 600; }
+.dc-paper-sign small { font-size: 11px; color: var(--muted, #6b7c74); }
+
+/* Printing: only the paper (the other rules are in admin-appointments.css) */
+@media print {
+  .dc-grid { display: block; margin: 0; }
+  .dc-preview-card { border: none !important; box-shadow: none !important; padding: 0 !important; background: none !important; }
+  .dc-paper { border: none; padding: 0; min-height: 0; }
+}
