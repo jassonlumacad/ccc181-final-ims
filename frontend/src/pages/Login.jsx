@@ -3,10 +3,13 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { users } from '../data/mockData';
 import Modal from '../components/Modal';
-import RoleSwitch from '../components/RoleSwitch';
 import logo from '../assets/logo.jpg';
 import EyeIcon from '../components/EyeIcon';
 import '../login.css';
+
+/* Roles that land on the admin side. Everything else is a patient. */
+const STAFF_ROLES = ['admin', 'doctor', 'dentist', 'nurse', 'clerk'];
+const isStaff = (role) => STAFF_ROLES.includes(String(role).toLowerCase());
 
 /* Small inline icons so we don't depend on names missing from your Icon component */
 function MailIcon() {
@@ -68,14 +71,10 @@ export default function Login() {
       return;
     }
 
-    // Staff accounts must use the Staff / Admin login
-    if (String(user.role).toLowerCase() === 'admin') {
-      setFormError('This is a staff account. Please use the Staff / Admin login.');
-      return;
-    }
-
     localStorage.setItem('user', JSON.stringify(user));
-    navigate('/patient/dashboard');
+
+    // One login for everyone: the account's role decides where they land
+    navigate(isStaff(user.role) ? '/admin/dashboard' : '/patient/dashboard');
   }
 
   return (
@@ -95,11 +94,11 @@ export default function Login() {
           </div>
 
           <div className="auth-brand-copy">
-            <h2>Your clinic visits, all in one place.</h2>
+            <h2>Your clinic, all in one place.</h2>
             <ul>
-              <li>Book an appointment in a few taps</li>
-              <li>Check the status of every request</li>
-              <li>Print the documents the clinic issues you</li>
+              <li>Schedule and follow ever clinic appointment</li>
+              <li>Keep health records organized and secure</li>
+              <li>View and print medical documents anytime</li>
             </ul>
           </div>
 
@@ -129,10 +128,8 @@ export default function Login() {
               <span>Infirmary Management System</span>
             </div>
 
-            <RoleSwitch active="patient" />
-
             <h1 className="auth-title">Welcome back!</h1>
-            <p className="auth-sub">Sign in to book appointments and view your records.</p>
+            <p className="auth-sub">Sign in to your IMS account to continue.</p>
 
             {formError && <div className="auth-alert" role="alert">{formError}</div>}
 
@@ -211,19 +208,15 @@ export default function Login() {
 
           <div className="help-row">
             <Icon name="calendar" size={16} />
-            <div><strong>Book Appointment</strong>Choose a purpose, date, and time for your visit.</div>
-          </div>
-          <div className="help-row">
-            <Icon name="clock" size={16} />
-            <div><strong>Appointment History</strong>Track, search, and cancel your appointments.</div>
+            <div><strong>Appointments</strong>Patients book and track visits. Clinic staff review and manage requests.</div>
           </div>
           <div className="help-row">
             <Icon name="file" size={16} />
-            <div><strong>Medical Documents</strong>View and print documents issued to you.</div>
+            <div><strong>Medical Documents</strong>Patients view and print their documents. Staff issue them.</div>
           </div>
           <div className="help-row">
             <Icon name="user" size={16} />
-            <div><strong>Account &amp; Login</strong>Register with any email you check regularly and reset your password if needed.</div>
+            <div><strong>Account &amp; Login</strong>Everyone signs in here. You'll be taken to the right dashboard for your role. Use "Forgot password?" if you need a reset.</div>
           </div>
 
           <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={() => setShowHelp(false)}>

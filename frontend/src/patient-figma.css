@@ -1,0 +1,403 @@
+/* =====================================================
+   PATIENT SHELL - FIGMA MATCH OVERRIDES
+   Import AFTER patient-shell.css (see PatientLayout.jsx).
+   Tokens come from the Figma "Selection colors" panel.
+   ===================================================== */
+
+.ps-shell {
+  --ink: #26332e;
+  --muted: #6b7a73;
+  --green-900: #174c3c;
+  --green-700: #1d5a45;
+  --green-600: #256b55;
+  --green-100: #d6e6e0;
+  --green-50: #e3e9e6;
+  --line: #dfe8e3;
+  --danger: #d93a2b;
+
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--ink);
+  /* Fixed-height app frame: sidebar stays put, only the content scrolls */
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+  background: #fff;
+}
+
+/* ===== HEADER ===== */
+
+.ps-header {
+  background: var(--green-900);
+  height: 64px;
+  min-height: 64px;
+  padding: 0 24px;
+}
+
+.ps-brand-name {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+/* Vertical divider + white pill, like the Figma */
+.ps-user {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  padding-left: 20px;
+  border-left: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.ps-user-btn {
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 12px 4px 4px;
+  gap: 8px;
+  border-radius: 999px;
+}
+
+.ps-user-avatar {
+  width: 26px;
+  height: 26px;
+  background: var(--green-900);
+  color: #fff;
+  font-size: 10px;
+}
+
+/* ===== BODY + SIDEBAR ===== */
+
+.ps-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ps-sidebar {
+  width: 240px;
+  min-width: 240px;
+  padding: 0;
+  height: 100%;
+  overflow-y: auto;
+  border-right: none;
+  background: linear-gradient(180deg, #cfe2d9 0%, #e8f1ed 45%, #f7faf8 100%);
+}
+
+/* Dark profile block, flush with the top of the sidebar */
+.ps-profile {
+  background: var(--green-900);
+  color: #fff;
+  margin: 0;
+  padding: 18px 16px;
+  gap: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: none;
+}
+
+.ps-profile-avatar {
+  width: 40px;
+  height: 40px;
+  background: #fff;
+  color: var(--green-900);
+}
+
+.ps-profile-text {
+  gap: 2px;
+}
+
+.ps-profile-text strong {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ps-profile-text span {
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 11px;
+}
+
+.ps-nav {
+  padding: 18px 12px 0;
+}
+
+.ps-nav-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: var(--muted);
+  margin: 0 8px 10px;
+}
+
+.ps-nav-item {
+  padding: 11px 14px;
+  margin-bottom: 4px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.ps-nav-item:hover {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.ps-nav-item.active {
+  background: #fff;
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: 0 1px 4px rgba(23, 76, 60, 0.08);
+}
+
+.ps-nav-item.danger {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* Change Password + Logout: pinned to the bottom, always visible */
+.ps-side-bottom {
+  margin: auto 12px 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(23, 76, 60, 0.16);
+}
+
+/* ===== MAIN AREA ===== */
+
+.ps-main {
+  background: linear-gradient(160deg, #e4efe9 0%, #f2f7f4 45%, #fbfdfc 100%);
+}
+
+/* Dashboard fills the content area (no centered max-width gap) */
+.ps-main .page.page-wide {
+  max-width: none;
+  margin: 0;
+  padding: 28px 32px 48px;
+}
+
+/* ===== HERO ===== */
+
+.ps-main .hero {
+  min-height: 96px;
+  padding: 20px 26px;
+  margin-bottom: 22px;
+  background: linear-gradient(110deg, #dcebe4 0%, #eaf3ef 100%);
+  border: 1px solid #d3e3db;
+  border-radius: 16px;
+  overflow: visible;
+}
+
+/* Remove the decorative circle that is not in the Figma */
+.ps-main .hero::after {
+  display: none;
+}
+
+.ps-main .hero-avatar {
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  background: var(--green-900);
+  border: 3px solid #fff;
+  font-size: 17px;
+}
+
+.ps-main .welcome {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--green-900);
+  margin: 0 0 2px;
+}
+
+.ps-main .hero-sub,
+.ps-main .hero-meta {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.ps-main .hero .hero-btn {
+  width: auto;
+  padding: 11px 26px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 10px;
+}
+
+/* ===== BUTTONS ===== */
+
+.ps-main .btn-primary {
+  background: var(--green-600);
+  border-color: var(--green-600);
+}
+
+.ps-main .btn-primary:hover {
+  background: var(--green-700);
+  border-color: var(--green-700);
+}
+
+.ps-main .btn-outline {
+  color: var(--green-700);
+  border: 1.5px solid var(--green-700);
+  font-weight: 700;
+}
+
+.ps-main .btn-outline:hover {
+  background: #eef5f1;
+}
+
+.ps-main .btn-pair {
+  gap: 12px;
+}
+
+.ps-main .btn-pair .btn {
+  min-width: 78px;
+  min-height: 38px;
+  padding: 8px 24px;
+  border-radius: 10px;
+}
+
+/* ===== CARDS ===== */
+
+.ps-main .dash-grid {
+  gap: 20px;
+}
+
+.ps-main .card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 22px 24px;
+  box-shadow: 0 1px 3px rgba(23, 76, 60, 0.04);
+}
+
+.ps-main .card-row > strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Next Appointment: green accent (amber only while Pending) */
+.ps-main .next-card {
+  border-left: 4px solid var(--green-600);
+}
+
+.ps-main .next-card.is-pending {
+  border-left-color: #e6a23c;
+}
+
+.ps-main .next-body {
+  gap: 14px;
+  margin: 16px 0 20px;
+  align-items: flex-start;
+}
+
+.ps-main .date-box {
+  width: 56px;
+  min-width: 56px;
+  min-height: 64px;
+  border-radius: 10px;
+  background: var(--green-100);
+  color: var(--muted);
+  gap: 0;
+}
+
+.ps-main .date-box span {
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.ps-main .date-box strong {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ps-main .next-card.is-pending .date-box {
+  background: #fdf0d5;
+  color: #b7791f;
+}
+
+.ps-main .next-card.is-pending .date-box strong {
+  color: #b7791f;
+}
+
+.ps-main .muted-small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.ps-main .bold {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 1px 0;
+}
+
+/* ===== BADGES ===== */
+
+.ps-main .badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 4px 11px;
+}
+
+.ps-main .badge-confirmed {
+  background: var(--green-100);
+  color: var(--green-900);
+}
+
+.ps-main .badge-completed {
+  background: var(--green-50);
+  color: #3c4a44;
+}
+
+/* ===== RECENT APPOINTMENTS ===== */
+
+.ps-main .link {
+  color: var(--green-700);
+  font-size: 12px;
+  font-weight: 700;
+  border-bottom: 2px solid var(--green-700);
+  padding-bottom: 2px;
+}
+
+.ps-main .recent-table {
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+.ps-main .recent-table th {
+  background: #edf2ef;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 11px 12px;
+  border-bottom: none;
+}
+
+.ps-main .recent-table td {
+  padding: 14px 12px;
+  color: var(--ink);
+  border-bottom: 1px solid var(--green-50);
+}
+
+/* ===== RESPONSIVE ===== */
+
+@media (max-width: 768px) {
+  .ps-shell {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .ps-body {
+    overflow: visible;
+  }
+
+  .ps-main .page.page-wide {
+    padding: 22px 16px 90px;
+  }
+
+  .ps-main .hero {
+    padding: 18px;
+  }
+}

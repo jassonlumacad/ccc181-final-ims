@@ -1,0 +1,51 @@
+// Dropdown choices used by Register.jsx and PatientProfile.jsx
+export const COURSES = [
+  'Bachelor of Science in Marine Science',
+  'Bachelor of Science in Fisheries',
+  'Bachelor of Science in Agriculture – Major in Agronomy',
+  'Bachelor of Science in Agriculture – Major in Animal Science',
+  'Bachelor of Science in Forestry',
+  'Bachelor of Science in Environmental Science',
+  'Bachelor of Science in Nursing',
+  'Bachelor of Elementary Education',
+  'Bachelor of Secondary Education – Major in English',
+  'Bachelor of Secondary Education – Major in Mathematics',
+  'Bachelor of Secondary Education – Major in Sciences',
+  'Bachelor of Science in Business Administration – Major in Marketing Management',
+  'Bachelor of Science in Business Administration – Major in Human Resource Management',
+  'Bachelor of Science in Hospitality Management',
+  'Bachelor of Science in Information Technology – Major in Database Systems',
+];
+
+export const DEPARTMENTS = [
+  // Academic Departments
+  'Marine Science',
+  'Fisheries',
+  'Agriculture',
+  'Forestry',
+  'Environmental Science',
+  'Nursing',
+  'Education',
+  'Business Administration',
+  'Hospitality Management',
+  'Information Technology',
+  // Administrative Offices
+  'Office of the Chancellor',
+  'Office of the Vice Chancellor for Academic Affairs',
+  'Office of the Vice Chancellor for Administration',
+  'Human Resource Management Office',
+  'Accounting Office',
+  'Budget Office',
+  "Cashier's Office",
+  'Supply and Property Office',
+  'Planning and Development Office',
+  'ICT / Management Information System Office',
+  // Academic Support & Student Services
+  "Registrar's Office",
+  'Library',
+  'Research and Extension Office',
+  'Guidance and Counseling Office',
+  'Student Affairs Office',
+  'Health Services / Clinic',
+  'Security Office',
+];

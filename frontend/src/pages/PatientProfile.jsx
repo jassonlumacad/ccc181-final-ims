@@ -1,485 +1,230 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { getAppointments, toTime } from '../data/appointmentStore';
-import { getDocuments } from '../data/documentsData';
-import { users } from '../data/mockData';
-import { getPassword, setPassword } from '../data/authStore';
-import EyeIcon from '../components/EyeIcon';
-import '../admin-password.css';
+import Icon from '../components/Icon';
+import { getPatients, updatePatient } from '../data/patientsStore';
+import { COURSES, DEPARTMENTS } from '../data/schoolLists';
 
-function StatusBadge({ status }) {
-  return <span className={`badge badge-${status.toLowerCase()}`}>{status}</span>;
-}
+const GRADES = ['Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12'];
+const VALID_TYPES = ['student', 'employee', 'outsider'];
 
-// 1 -> "1st Year", 2 -> "2nd Year" ... (text like "3rd Year" is left as is)
-function formatYear(y) {
-  if (y === undefined || y === null || y === '') return '';
-  const s = String(y).trim();
-  if (!/^\d+$/.test(s)) return s;
-  const n = Number(s);
-  const suffix = n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th';
-  return `${n}${suffix} Year`;
-}
-
-// Editable fields, saved onto the logged-in user in localStorage
-const PERSONAL_FIELDS = [
-  { key: 'phone', label: 'Phone', type: 'tel', placeholder: '09XX XXX XXXX' },
-  { key: 'birthdate', label: 'Birthdate', type: 'date' },
-  { key: 'sex', label: 'Sex', type: 'select', options: ['Male', 'Female', 'Prefer not to say'] },
-  { key: 'address', label: 'Address', type: 'text', placeholder: 'Street, Barangay, City' },
+// Cards with "fields" can be edited by the patient (fields marked viewOnly are shown but not editable)
+const CARDS = [
+  { id: 'personal', title: 'Personal Information', fields: [
+    { key: 'email', label: 'Email Address', viewOnly: true },
+    { key: 'phone', label: 'Contact Number', type: 'tel' },
+    { key: 'course', label: 'Course', options: COURSES },
+    { key: 'yearLevel', label: 'Year Level', options: ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year'] },
+    { key: 'birthdate', label: 'Birthdate', type: 'date' },
+    { key: 'sex', label: 'Sex', options: ['Female', 'Male'] },
+    { key: 'bloodType', label: 'Blood Type', viewOnly: true }, // only the admin can change this
+  ] },
+  { id: 'emergency', title: 'Emergency Contact', fields: [
+    { key: 'emergencyName', label: 'Name' },
+    { key: 'emergencyRelation', label: 'Relationship' },
+    { key: 'emergencyPhone', label: 'Number', type: 'tel' },
+  ] },
+  // View only: filled from the admin's patient record
+  { id: 'allergies', title: 'Allergies', admin: 'allergies' },
+  { id: 'conditions', title: 'Existing Medical Conditions', admin: 'existingConditions' },
+  { id: 'medications', title: 'Current Medications', admin: 'medications' },
+  { id: 'history', title: 'Relevant Health History', admin: 'healthHistory' },
 ];
 
-const HEALTH_FIELDS = [
-  {
-    key: 'bloodType',
-    label: 'Blood type',
-    type: 'select',
-    options: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'],
-  },
-  { key: 'allergies', label: 'Allergies', type: 'text', placeholder: 'e.g. Penicillin, peanuts' },
-  { key: 'emergencyName', label: 'Emergency contact', type: 'text', placeholder: 'Full name' },
-  { key: 'emergencyPhone', label: 'Emergency phone', type: 'tel', placeholder: '09XX XXX XXXX' },
-];
+const findRecord = (email) =>
+  getPatients().find((x) => x.email && x.email.toLowerCase() === String(email).toLowerCase());
 
-const ALL_FIELDS = [...PERSONAL_FIELDS, ...HEALTH_FIELDS];
+// Kept per email, because logging out removes "user"
+const storeKey = (email) => `healthProfile:${String(email || '').toLowerCase()}`;
 
-// Change password block
-const PW_REQUIRED = 'This field is required.';
-
-const PW_FIELDS = [
-  { key: 'current', label: 'Current Password', placeholder: 'Enter current password', autoComplete: 'current-password' },
-  { key: 'next', label: 'New Password', placeholder: 'Enter new password', autoComplete: 'new-password' },
-  { key: 'confirm', label: 'Confirm Password', placeholder: 'Re-enter new password', autoComplete: 'new-password' },
-];
-
-function readValue(user, key) {
-  if (key === 'phone') return user.phone || user.contactNumber || '';
-  if (key === 'birthdate') return user.birthdate || user.birthDate || '';
-  return user[key] || '';
-}
-
-function formatDisplay(key, value) {
-  if (!value) return '';
-  if (key === 'birthdate') {
-    const d = new Date(value);
-    if (!Number.isNaN(d.getTime())) {
-      return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-    }
+function loadProfile() {
+  try {
+    const user = JSON.parse(localStorage.getItem('user')) || {};
+    const saved = JSON.parse(localStorage.getItem(storeKey(user.email))) || {};
+    return { ...user, ...saved };
+  } catch {
+    return {};
   }
-  return value;
 }
 
-function InfoGrid({ fields, user, editing, form, onChange }) {
-  return (
-    <div className="info-grid">
-      {fields.map((f) => {
-        const value = readValue(user, f.key);
-        return (
-          <div className="info-item" key={f.key}>
-            <label className="info-label" htmlFor={`pf-${f.key}`}>{f.label}</label>
-            {editing ? (
-              f.type === 'select' ? (
-                <select
-                  id={`pf-${f.key}`}
-                  className="info-input"
-                  value={form[f.key] || ''}
-                  onChange={(e) => onChange(f.key, e.target.value)}
-                >
-                  <option value="">Select…</option>
-                  {f.options.map((o) => (
-                    <option key={o} value={o}>{o}</option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  id={`pf-${f.key}`}
-                  className="info-input"
-                  type={f.type}
-                  placeholder={f.placeholder}
-                  value={form[f.key] || ''}
-                  onChange={(e) => onChange(f.key, e.target.value)}
-                />
-              )
-            ) : (
-              <div className={`info-value ${value ? '' : 'is-empty'}`}>
-                {formatDisplay(f.key, value) || 'Not set'}
-              </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
+// Copy what the admin's Patient Records page can show
+function syncToAdmin(p) {
+  const match = findRecord(p.email);
+  if (!match) return;
+  const data = {};
+  if (p.phone) data.contact = p.phone;
+  if (p.emergencyName) data.emergency = `${p.emergencyName} - ${p.emergencyPhone || ''}`;
+  if (p.course) data.courseYear = [p.course, p.yearLevel].filter(Boolean).join(' - ');
+  updatePatient(match.id, data);
 }
+
+const styles = `
+  .prof-page h1 { color: #17483a; margin: 0 0 4px; }
+  .prof-muted { color: #6b7c74; font-size: 13px; margin: 0; }
+  .prof-card { background: #fff; border: 1px solid #d5dfda; border-radius: 14px; padding: 20px; }
+  .prof-top { display: flex; gap: 20px; align-items: center; margin: 20px 0 16px; }
+  .prof-avatar { width: 72px; height: 72px; border-radius: 50%; background: #e0eee8; color: #246b54; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .prof-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .prof-head { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .prof-head h3 { margin: 0; font-size: 16px; }
+  .prof-link { background: none; border: 0; color: #1f6b4f; font-weight: 700; cursor: pointer; }
+  .prof-values { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 14px; overflow-wrap: anywhere; }
+  .prof-values span, .prof-field label { display: block; font-size: 12px; color: #6b7c74; }
+  .prof-field { margin-bottom: 10px; }
+  .prof-field .prof-check { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  .prof-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .prof-btn { padding: 8px 18px; border-radius: 9px; border: 1px solid #246b54; background: #fff; color: #246b54; font-weight: 600; cursor: pointer; }
+  .prof-btn.solid { background: #246b54; color: #fff; }
+  @media (max-width: 900px) { .prof-grid { grid-template-columns: 1fr; } }
+`;
 
 export default function PatientProfile() {
-  const navigate = useNavigate();
-  const [user, setUser] = useState(() => JSON.parse(localStorage.getItem('user') || 'null') || {});
-  const [editing, setEditing] = useState(false);
+  const [profile, setProfile] = useState(loadProfile);
+  const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({});
-  const [saved, setSaved] = useState(false);
+  const [message, setMessage] = useState('');
 
-  // Change password block
-  const [pwOpen, setPwOpen] = useState(false);
-  const [pwForm, setPwForm] = useState({ current: '', next: '', confirm: '' });
-  const [pwErrors, setPwErrors] = useState({});
-  const [pwSaved, setPwSaved] = useState(false);
-
-  // Show/hide password (eye icon): one true/false value per field
-  const [pwVisible, setPwVisible] = useState({ current: false, next: false, confirm: false });
-  const togglePw = (key) => setPwVisible((v) => ({ ...v, [key]: !v[key] }));
-
-  const pwChecks = [
-    { label: 'At least 8 characters', ok: pwForm.next.length >= 8 },
-    { label: 'One uppercase and one lowercase letter', ok: /[A-Z]/.test(pwForm.next) && /[a-z]/.test(pwForm.next) },
-    { label: 'At least one number', ok: /\d/.test(pwForm.next) },
-    { label: 'Different from your current password', ok: pwForm.next.length > 0 && pwForm.next !== pwForm.current },
-  ];
-
-  const updatePw = (key) => (e) => {
-    setPwForm((f) => ({ ...f, [key]: e.target.value }));
-    setPwErrors((er) => ({ ...er, [key]: '' }));
+  const name = profile.name || [profile.firstName, profile.lastName].filter(Boolean).join(' ') || 'Patient';
+  const idNumber = profile.idNumber || profile.studentId || profile.employeeId || '—';
+  const course = profile.course || profile.program || '';
+  const values = {
+    ...profile,
+    phone: profile.phone || profile.contactNumber || '',
+    yearLevel: profile.yearLevel || profile.year || '',
+    course: profile.course || profile.program || '',
   };
 
-  function closePw() {
-    setPwOpen(false);
-    setPwForm({ current: '', next: '', confirm: '' });
-    setPwErrors({});
-    setPwVisible({ current: false, next: false, confirm: false });
-  }
+  const record = findRecord(profile.email) || {};
 
-  function submitPw(e) {
-    e.preventDefault();
-    const email = (user.email || '').toLowerCase();
+  // Blood Type is set by the admin, so the admin's record wins over anything saved locally
+  const valueOf = (key) => (key === 'bloodType' ? (record.bloodType || values.bloodType) : values[key]);
 
-    // Find the account's original password: demo users (mockData) or registered users
-    const registered = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
-    const base = users.find((u) => u.email.toLowerCase() === email);
-    const regUser = registered.find((u) => u.email.toLowerCase() === email);
-    const original = base?.password ?? regUser?.password ?? user.password ?? '';
-    const actual = getPassword(email, original);
+  // Student / Employee / Outsider comes from the login choice.
+  // If your app saves it under a different key, add that key to this list.
+  const rawType = String(
+    profile.userType || profile.patientType || profile.category ||
+    profile.type || profile.accountType || profile.role || ''
+  ).toLowerCase();
+  const role = VALID_TYPES.includes(rawType) ? rawType : 'student';
 
-    const next = {};
-    if (!pwForm.current) next.current = PW_REQUIRED;
-    else if (pwForm.current !== actual) next.current = 'Current password is incorrect.';
-
-    if (!pwForm.next) next.next = PW_REQUIRED;
-    else if (!pwChecks.every((c) => c.ok)) next.next = 'Password does not meet requirements.';
-
-    if (!pwForm.confirm) next.confirm = PW_REQUIRED;
-    else if (pwForm.confirm !== pwForm.next) next.confirm = 'Password confirmation does not match.';
-
-    setPwErrors(next);
-    if (Object.keys(next).length > 0) return;
-
-    // Save in authStore (used for demo accounts)
-    setPassword(email, pwForm.next);
-
-    // Also update the registered account so login works with the new password
-    if (regUser) {
-      const updated = registered.map((u) =>
-        u.email.toLowerCase() === email ? { ...u, password: pwForm.next } : u
-      );
-      localStorage.setItem('registeredUsers', JSON.stringify(updated));
+  // Students get Course and Year Level, employees get Department, outsiders get neither
+  const fieldsOf = (card) => card.fields.flatMap((f) => {
+    if (f.key === 'course') {
+      if (role === 'employee') return [{ key: 'department', label: 'Department / Office', options: DEPARTMENTS }];
+      return role === 'student' && profile.level !== 'ids' ? [f] : [];
     }
+    if (f.key === 'yearLevel') {
+      if (role !== 'student') return [];
+      return [profile.level === 'ids' ? { ...f, label: 'Grade Level', options: GRADES } : f];
+    }
+    return [f];
+  });
 
-    closePw();
-    setPwSaved(true);
-    setTimeout(() => setPwSaved(false), 3500);
+  // Fields shown in the edit form (view-only ones like Email are left out)
+  const editFieldsOf = (card) => fieldsOf(card).filter((f) => !f.viewOnly);
+
+  function startEdit(card) {
+    setForm(Object.fromEntries(editFieldsOf(card).map((f) => [f.key, values[f.key] || ''])));
+    setEditing(card.id);
+    setMessage('');
   }
 
-  // Registered accounts store the name as "Last, First M." (the demo account uses "First Last")
-  const hasComma = user.name?.includes(',');
-  const [commaLast, commaRest] = hasComma ? user.name.split(/,(.+)/) : [];
-  const firstName = user.firstName || (hasComma ? commaRest?.trim().split(' ')[0] : user.name?.split(' ')[0]) || 'Patient';
-  const lastName =
-    user.lastName || (hasComma ? commaLast.trim() : user.name?.split(' ').slice(1).pop()) || '';
-  const fullName = hasComma
-    ? `${commaRest.trim()} ${commaLast.trim()}`
-    : user.name || [user.firstName, user.lastName].filter(Boolean).join(' ') || firstName;
-  const initials = ((firstName[0] || '') + (lastName[0] || '')).toUpperCase() || 'P';
-
-  const isEmployee = user.userType === 'Employee';
-  const course = user.course || user.program;
-  const year = formatYear(user.yearLevel || user.year);
-  const idNumber = user.idNumber || user.studentId;
-  const department = user.department;
-  const position = user.position;
-  const subtitle = isEmployee
-    ? [position, department].filter(Boolean).join(' · ')
-    : [course, year].filter(Boolean).join(' · ');
-
-  // Appointments + documents (same sources as the dashboard, history and documents pages)
-  const all = getAppointments();
-  const sorted = [...all].sort((a, b) => toTime(b) - toTime(a));
-  const stats = {
-    total: all.length,
-    completed: all.filter((a) => a.status === 'Completed').length,
-    upcoming: all.filter((a) => a.status === 'Confirmed' || a.status === 'Pending').length,
-    cancelled: all.filter((a) => a.status === 'Cancelled').length,
-  };
-  const history = sorted.slice(0, 5);
-  const documents = getDocuments();
-
-  function startEdit() {
-    const initial = {};
-    ALL_FIELDS.forEach((f) => { initial[f.key] = readValue(user, f.key); });
-    setForm(initial);
-    setSaved(false);
-    setEditing(true);
+  function save(e, card) {
+    e.preventDefault();
+    const badPhone = card.fields.some((f) => f.type === 'tel' && form[f.key] && !/^\+?[\d\s-]{7,15}$/.test(form[f.key]));
+    if (badPhone) {
+      setMessage('Enter a valid contact number, e.g. 0912 345 6789.');
+      return;
+    }
+    const next = { ...values, ...form };
+    localStorage.setItem(storeKey(next.email), JSON.stringify(next));
+    localStorage.setItem('user', JSON.stringify(next));
+    syncToAdmin(next);
+    setProfile(next);
+    setEditing(null);
+    setMessage('Saved.');
   }
 
-  function cancelEdit() {
-    setEditing(false);
-  }
-
-  function saveEdit() {
-    const updated = { ...user, ...form };
-    localStorage.setItem('user', JSON.stringify(updated));
-    setUser(updated);
-    setEditing(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
-  }
-
-  function handleChange(key, value) {
-    setForm((f) => ({ ...f, [key]: value }));
+  function input(f) {
+    const props = {
+      id: `prof-${f.key}`,
+      className: 'input',
+      value: form[f.key],
+      onChange: (e) => setForm({ ...form, [f.key]: e.target.value }),
+    };
+    if (f.options) {
+      return (
+        <select {...props}>
+          <option value="">Select</option>
+          {/* keep an older saved value selectable */}
+          {form[f.key] && !f.options.includes(form[f.key]) && <option>{form[f.key]}</option>}
+          {f.options.map((o) => <option key={o}>{o}</option>)}
+        </select>
+      );
+    }
+    return <input {...props} type={f.type || 'text'} max={f.type === 'date' ? new Date().toISOString().slice(0, 10) : undefined} />;
   }
 
   return (
-    <div className="page page-wide">
-      {/* Header card */}
-      <div className="hero profile-hero">
-        <div className="hero-avatar" aria-hidden="true">{initials}</div>
-        <div className="hero-text">
-          <h2 className="welcome">{fullName}</h2>
-          {user.email && <p className="hero-meta">{user.email}</p>}
-          {subtitle && <p className="hero-sub">{subtitle}</p>}
-        </div>
-        <div className="profile-actions">
-          {editing ? (
-            <>
-              <button className="btn btn-outline" onClick={cancelEdit}>Cancel</button>
-              <button className="btn btn-primary" onClick={saveEdit}>Save changes</button>
-            </>
-          ) : (
-            <button className="btn btn-primary" onClick={startEdit}>Edit profile</button>
-          )}
+    <div className="page page-wide prof-page">
+      <style>{styles}</style>
+      <h1>My Health Profile</h1>
+      <p className="prof-muted">Manage your personal details and health information.</p>
+
+      <div className="prof-card prof-top">
+        <div className="prof-avatar"><Icon name="user" size={32} /></div>
+        <div>
+          <h2 style={{ margin: 0 }}>{name}</h2>
+          <p className="prof-muted">Patient ID: {idNumber}</p>
+          <p className="prof-muted">{[role.charAt(0).toUpperCase() + role.slice(1), role === 'employee' ? profile.department : course].filter(Boolean).join(' • ')}</p>
+          <p className="prof-muted">{profile.email}</p>
         </div>
       </div>
 
-      {saved && <div className="profile-toast" role="status">Profile updated.</div>}
-      {pwSaved && <div className="profile-toast" role="status">Password changed successfully.</div>}
+      {message && <div className="profile-toast" role="status">{message}</div>}
 
-      {/* Visit summary */}
-      <div className="stat-grid">
-        <div className="card stat-card">
-          <span className="stat-num">{stats.total}</span>
-          <span className="stat-label">Total visits</span>
-        </div>
-        <div className="card stat-card">
-          <span className="stat-num">{stats.completed}</span>
-          <span className="stat-label">Completed</span>
-        </div>
-        <div className="card stat-card">
-          <span className="stat-num">{stats.upcoming}</span>
-          <span className="stat-label">Upcoming</span>
-        </div>
-        <div className="card stat-card">
-          <span className="stat-num">{stats.cancelled}</span>
-          <span className="stat-label">Cancelled</span>
-        </div>
-      </div>
-
-      <div className="profile-grid">
-        {/* Left column: information */}
-        <div className="profile-col">
-          <div className="card">
-            <div className="card-row"><strong>Personal information</strong></div>
-            <div className="info-grid">
-              <div className="info-item">
-                <span className="info-label">Full name</span>
-                <div className="info-value">{fullName}</div>
-              </div>
-              <div className="info-item">
-                <span className="info-label">Email</span>
-                <div className="info-value">{user.email || 'Not set'}</div>
-              </div>
-              {idNumber && (
-                <div className="info-item">
-                  <span className="info-label">{isEmployee ? 'Employee ID' : 'Student ID'}</span>
-                  <div className="info-value">{idNumber}</div>
-                </div>
-              )}
-              {user.userType && (
-                <div className="info-item">
-                  <span className="info-label">Patient type</span>
-                  <div className="info-value">{user.userType}</div>
-                </div>
-              )}
-              {!isEmployee && course && (
-                <div className="info-item">
-                  <span className="info-label">Course</span>
-                  <div className="info-value">{course}</div>
-                </div>
-              )}
-              {!isEmployee && year && (
-                <div className="info-item">
-                  <span className="info-label">Year level</span>
-                  <div className="info-value">{year}</div>
-                </div>
-              )}
-              {isEmployee && department && (
-                <div className="info-item">
-                  <span className="info-label">Department / Office</span>
-                  <div className="info-value">{department}</div>
-                </div>
-              )}
-              {isEmployee && position && (
-                <div className="info-item">
-                  <span className="info-label">Position</span>
-                  <div className="info-value">{position}</div>
-                </div>
-              )}
-            </div>
-            <InfoGrid
-              fields={PERSONAL_FIELDS}
-              user={user}
-              editing={editing}
-              form={form}
-              onChange={handleChange}
-            />
-          </div>
-
-          {/* Change password */}
-          <div className="card">
-            <div className="card-row">
-              <strong>Change password</strong>
-              {!pwOpen && (
-                <button className="btn btn-outline" onClick={() => setPwOpen(true)}>
-                  Change password
-                </button>
+      <div className="prof-grid">
+        {CARDS.map((card) => (
+          <section key={card.id} className="prof-card">
+            <div className="prof-head">
+              <h3>{card.title}</h3>
+              {card.fields && editing !== card.id && (
+                <button className="prof-link" onClick={() => startEdit(card)}>Edit ✎</button>
               )}
             </div>
 
-            {!pwOpen ? (
-              <p className="muted-small">Update your password to keep your account secure.</p>
-            ) : (
-              <form onSubmit={submitPw} noValidate>
-                {PW_FIELDS.map((f) => (
-                  <div className="field" key={f.key}>
-                    <label htmlFor={`pwp-${f.key}`}>{f.label} <span className="req">*</span></label>
-                    <div className="pw-input-wrap">
-                      <input
-                        id={`pwp-${f.key}`}
-                        className={`input ${pwErrors[f.key] ? 'error' : ''}`}
-                        type={pwVisible[f.key] ? 'text' : 'password'}
-                        autoComplete={f.autoComplete}
-                        placeholder={f.placeholder}
-                        value={pwForm[f.key]}
-                        onChange={updatePw(f.key)}
-                      />
-                      <button
-                        type="button"
-                        className="pw-toggle"
-                        onClick={() => togglePw(f.key)}
-                        aria-label={pwVisible[f.key] ? `Hide ${f.label}` : `Show ${f.label}`}
-                      >
-                        <EyeIcon off={pwVisible[f.key]} />
-                      </button>
-                    </div>
-                    {pwErrors[f.key] && <div className="field-error">{pwErrors[f.key]}</div>}
+            {card.admin ? (
+              <strong style={{ whiteSpace: 'pre-line' }}>{record[card.admin] || 'Not yet recorded by the infirmary'}</strong>
+            ) : editing === card.id ? (
+              <form onSubmit={(e) => save(e, card)}>
+                {editFieldsOf(card).map((f) => (
+                  <div key={f.key} className="prof-field">
+                    <label htmlFor={`prof-${f.key}`}>{f.label}</label>
+                    {input(f)}
                   </div>
                 ))}
-
-                <ul className="pw-req">
-                  {pwChecks.map((c) => (
-                    <li key={c.label} className={c.ok ? 'ok' : ''}>
-                      <span className="pw-dot" aria-hidden="true">{c.ok ? '✓' : ''}</span>
-                      {c.label}
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="pw-actions">
-                  <button type="submit" className="btn btn-primary">Save Password</button>
-                  <button type="button" className="btn btn-outline" onClick={closePw}>Cancel</button>
+                <div className="prof-actions">
+                  <button type="button" className="prof-btn" onClick={() => { setEditing(null); setMessage(''); }}>Cancel</button>
+                  <button type="submit" className="prof-btn solid">Save</button>
                 </div>
               </form>
-            )}
-          </div>
-
-          <div className="card">
-            <div className="card-row"><strong>Health information</strong></div>
-            <InfoGrid
-              fields={HEALTH_FIELDS}
-              user={user}
-              editing={editing}
-              form={form}
-              onChange={handleChange}
-            />
-          </div>
-        </div>
-
-        {/* Right column: visits + documents */}
-        <div className="profile-col">
-          <div className="card">
-            <div className="card-row">
-              <strong>Visit history</strong>
-              <Link to="/patient/history" className="link">View all</Link>
-            </div>
-            {history.length === 0 ? (
-              <div className="empty">
-                <p className="muted-small">No visits yet.</p>
-                <button className="btn btn-outline" onClick={() => navigate('/patient/book')}>
-                  Book an Appointment
-                </button>
-              </div>
             ) : (
-              <table className="recent-table">
-                <thead>
-                  <tr>
-                    <th>Purpose</th>
-                    <th>Date</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {history.map((a) => (
-                    <tr key={a.id}>
-                      <td>{a.purpose}</td>
-                      <td>{a.date}</td>
-                      <td><StatusBadge status={a.status} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-
-          <div className="card">
-            <div className="card-row">
-              <strong>Medical documents ({documents.length})</strong>
-              <Link to="/patient/documents" className="link">View all</Link>
-            </div>
-            {documents.length === 0 ? (
-              <p className="muted-small">No documents yet.</p>
-            ) : (
-              <ul className="doc-list">
-                {documents.slice(0, 3).map((d) => (
-                  <li key={d.id} className="doc-item">
-                    <div>
-                      <div className="bold">{d.title}</div>
-                      <div className="muted-small">{d.description}</div>
+              <>
+                <div className="prof-values">
+                  {fieldsOf(card).map((f) => (
+                    <div key={f.key}>
+                      <span>{f.label}</span>
+                      <strong>{valueOf(f.key) || 'Not provided'}</strong>
                     </div>
-                    <span className="muted-small">{d.issued}</span>
-                  </li>
-                ))}
-              </ul>
+                  ))}
+                </div>
+              </>
             )}
-          </div>
-        </div>
+          </section>
+        ))}
       </div>
+
+      <p className="prof-muted" style={{ marginTop: 16 }}>
+        Your health information is for MSU at Naawan Infirmary use. Medical details are updated by the infirmary.
+      </p>
     </div>
   );
 }

@@ -1,0 +1,898 @@
+/* =====================================================
+   PATIENT SHELL - DESKTOP FIRST RESPONSIVE DESIGN
+   IMS - MSU at Naawan Infirmary
+   ===================================================== */
+
+/* ===== GLOBAL PATIENT LAYOUT ===== */
+
+.ps-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f3f7f5;
+  color: #26352f;
+  font-family: inherit;
+  font-size: 15px;
+}
+
+.ps-shell *,
+.ps-shell *::before,
+.ps-shell *::after {
+  box-sizing: border-box;
+}
+
+/* ===== HEADER ===== */
+
+.ps-header {
+  height: 68px;
+  min-height: 68px;
+  background: #0f4535;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  padding: 0 28px;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.ps-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 19px;
+}
+
+.ps-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  overflow: hidden;
+}
+
+.ps-user {
+  margin-left: auto;
+  position: relative;
+}
+
+.ps-user-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  border: none;
+  color: #fff;
+  padding: 8px 14px;
+  border-radius: 24px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.ps-user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #1f6b4f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ps-burger {
+  display: none;
+  background: none;
+  border: none;
+  color: #fff;
+  margin-left: auto;
+  cursor: pointer;
+}
+
+/* ===== USER DROPDOWN ===== */
+
+.user-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 240px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  z-index: 200;
+}
+
+.user-dropdown-head {
+  padding: 16px;
+  border-bottom: 1px solid #eef3f0;
+}
+
+.user-dropdown-head strong {
+  display: block;
+  font-size: 14px;
+  color: #1b2a24;
+}
+
+.user-dropdown-head small {
+  font-size: 12px;
+  color: #6b7c74;
+}
+
+.user-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border: none;
+  background: none;
+  font-size: 14px;
+  color: #1b2a24;
+  cursor: pointer;
+  text-align: left;
+}
+
+.user-dropdown-item:hover {
+  background: #f3f7f5;
+}
+
+.user-dropdown-item.danger {
+  color: #c0392b;
+}
+
+.user-dropdown-divider {
+  height: 1px;
+  background: #eef3f0;
+  margin: 4px 0;
+}
+
+/* ===== BODY AND SIDEBAR ===== */
+
+.ps-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.ps-sidebar {
+  width: 230px;
+  min-width: 230px;
+  background: #e8f0ec;
+  border-right: 1px solid #d4e0da;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 12px;
+  flex-shrink: 0;
+}
+
+.ps-profile {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 8px 18px;
+  border-bottom: 1px solid #d4e0da;
+  margin-bottom: 16px;
+}
+
+.ps-profile-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #1f6b4f;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ps-profile-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ps-profile-text strong {
+  font-size: 14px;
+  color: #1b2a24;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ps-profile-text span {
+  font-size: 12px;
+  color: #6b7c74;
+}
+
+.ps-nav-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b7c74;
+  letter-spacing: 0.7px;
+  margin: 0 10px 10px;
+}
+
+.ps-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  font-size: 14px;
+  color: #1b2a24;
+  text-decoration: none;
+  border: none;
+  background: none;
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.2s ease;
+}
+
+.ps-nav-item:hover {
+  background: #dce8e2;
+}
+
+.ps-nav-item.active {
+  background: #fff;
+  color: #1f6b4f;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.ps-nav-item.danger {
+  color: #c0392b;
+}
+
+.ps-side-bottom {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid #d4e0da;
+}
+
+/* ===== MAIN CONTENT ===== */
+
+.ps-main {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0;
+  background: #f3f7f5;
+}
+
+/* Main page width and spacing */
+
+.ps-main .page {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 30px 36px 48px;
+}
+
+/* Book Appointment: fill the content area like the Figma */
+
+.ps-main .page.ba-page {
+  max-width: none;
+  margin: 0;
+}
+
+/* ===== PAGE HEADINGS ===== */
+
+.ps-main .page h1 {
+  font-size: 30px;
+  line-height: 1.25;
+  font-weight: 750;
+  color: #26352f;
+  margin-top: 0;
+}
+
+.ps-main .page p {
+  line-height: 1.6;
+}
+
+.ps-main .page .ba-sub-text {
+  font-size: 15px;
+  color: #718078;
+}
+
+/* ===== CARDS ===== */
+
+.ps-main .card {
+  background: #fff;
+  border: 1px solid #d5dfda;
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 2px 5px rgba(24, 60, 43, 0.025);
+}
+
+.ps-main .card strong {
+  color: #26352f;
+}
+
+.ps-main .card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.ps-main .card-row > strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* ===== DASHBOARD ===== */
+
+.ps-main .hero {
+  width: 100%;
+  min-height: 112px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 26px;
+  margin-bottom: 24px;
+  border: 1px solid #d4e3dc;
+  border-radius: 16px;
+  background: linear-gradient(110deg, #e0f1e9, #edf7f2);
+}
+
+.ps-main .hero-avatar {
+  width: 62px;
+  height: 62px;
+  min-width: 62px;
+  border-radius: 50%;
+  background: #1f7658;
+  color: #fff;
+  border: 3px solid #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.ps-main .hero-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ps-main .welcome {
+  font-size: 25px;
+  font-weight: 750;
+  color: #164c39;
+  margin: 0 0 4px;
+}
+
+.ps-main .hero-sub,
+.ps-main .hero-meta {
+  font-size: 14px;
+  color: #718078;
+  margin: 0;
+}
+
+.ps-main .hero-btn {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* Dashboard two-column layout */
+
+.ps-main .dash-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.ps-main .next-card {
+  border-left: 4px solid #e5aa43;
+}
+
+.ps-main .next-body {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 18px 0;
+}
+
+.ps-main .date-box {
+  min-width: 66px;
+  width: 66px;
+  min-height: 78px;
+  border-radius: 12px;
+  background: #fff2d7;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: #a77a28;
+  gap: 3px;
+}
+
+.ps-main .date-box span {
+  font-size: 12px;
+}
+
+.ps-main .date-box strong {
+  font-size: 24px;
+  color: #a77a28;
+}
+
+.ps-main .muted-small {
+  font-size: 13px;
+  color: #77847d;
+}
+
+.ps-main .bold {
+  font-size: 15px;
+  font-weight: 700;
+  color: #26352f;
+}
+
+.ps-main .btn-pair {
+  display: flex;
+  gap: 10px;
+}
+
+.ps-main .empty {
+  text-align: center;
+  padding: 24px 12px;
+}
+
+.ps-main .empty-icon {
+  font-size: 32px;
+  margin-bottom: 10px;
+}
+
+/* ===== BUTTONS ===== */
+
+.ps-main .btn {
+  min-height: 38px;
+  padding: 9px 18px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ps-main .btn-primary {
+  background: #207454;
+  color: #fff;
+  border: 1px solid #207454;
+}
+
+.ps-main .btn-primary:hover {
+  background: #185d43;
+}
+
+.ps-main .btn-outline {
+  background: #fff;
+  color: #1f6b4f;
+  border: 1px solid #1f6b4f;
+}
+
+.ps-main .btn-outline:hover {
+  background: #edf6f1;
+}
+
+/* ===== STATUS BADGES ===== */
+
+.ps-main .badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ps-main .link {
+  color: #1f6b4f;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* ===== RECENT APPOINTMENTS TABLE ===== */
+
+.ps-main .recent-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ps-main .recent-table th {
+  background: #f1f6f3;
+  color: #65766d;
+  font-weight: 600;
+  text-align: left;
+  padding: 13px 12px;
+  border-bottom: 1px solid #d5dfda;
+}
+
+.ps-main .recent-table td {
+  padding: 14px 12px;
+  border-bottom: 1px solid #e7eeea;
+  color: #34443b;
+}
+
+/* ===== HEALTH PROFILE ===== */
+
+/* Profile heading */
+
+.ps-main .page .ba-title {
+  font-size: 30px;
+  margin-bottom: 6px;
+}
+
+/* Profile header card */
+
+.ps-main .page > .card:first-of-type {
+  min-height: 100px;
+}
+
+/* Profile information grid */
+.ps-main .page > div[style*="grid-template-columns"] {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 20px !important;
+  align-items: stretch;
+}
+
+/* Match Figma card arrangement:
+   Personal Information | Allergies
+   Relevant Health History | Existing Conditions
+*/
+
+.ps-main .page > div[style*="grid-template-columns"] > .card:nth-child(1) {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.ps-main .page > div[style*="grid-template-columns"] > .card:nth-child(2) {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.ps-main .page > div[style*="grid-template-columns"] > .card:nth-child(3) {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.ps-main .page > div[style*="grid-template-columns"] > .card:nth-child(4) {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+/* Profile card headings */
+
+.ps-main .page > div[style*="grid-template-columns"] .card {
+  min-height: 150px;
+  padding: 20px;
+}
+
+.ps-main .page > div[style*="grid-template-columns"] .card-row strong {
+  font-size: 16px;
+}
+
+/* Profile information text */
+
+.ps-main .page > div[style*="grid-template-columns"] .card > div[style*="font-size"] {
+  font-size: 14px !important;
+  line-height: 1.8 !important;
+}
+
+.ps-main .page > div[style*="grid-template-columns"] .card p {
+  font-size: 14px !important;
+  line-height: 1.6;
+  color: #35443d;
+}
+
+/* Profile edit buttons */
+
+.ps-main .page > div[style*="grid-template-columns"] .btn {
+  min-width: 90px;
+  min-height: 32px;
+}
+
+/* Profile update section */
+
+.ps-main .profile-toast {
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border-radius: 9px;
+  background: #e3f2e9;
+  color: #216443;
+  font-size: 14px;
+}
+
+.ps-main .page > div[style*="justify-content: flex-end"] {
+  display: flex;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.ps-main .page > div[style*="justify-content: flex-end"] .btn {
+  min-width: 120px;
+}
+
+.ps-main .page > div[style*="margin-top: 20px"] > .btn-primary {
+  min-width: 100%;
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.ps-main .page > div[style*="margin-top: 20px"] > p {
+  font-size: 12px;
+  color: #77847d;
+}
+
+/* ===== INPUTS ===== */
+
+.ps-main .input,
+.ps-main textarea.input {
+  width: 100%;
+  border: 1px solid #cbd8d1;
+  border-radius: 9px;
+  padding: 12px 14px;
+  font-size: 14px;
+  font-family: inherit;
+  background: #fff;
+  color: #26352f;
+  outline: none;
+}
+
+.ps-main .input:focus,
+.ps-main textarea.input:focus {
+  border-color: #207454;
+  box-shadow: 0 0 0 3px rgba(32, 116, 84, 0.1);
+}
+
+/* ===== BOTTOM NAVIGATION ===== */
+
+.bottom-nav {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background: #fff;
+  border-top: 1px solid #d4e0da;
+  z-index: 90;
+  justify-content: space-around;
+  align-items: center;
+}
+
+.bottom-nav .nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #6b7c74;
+  text-decoration: none;
+}
+
+.bottom-nav .nav-item.active {
+  color: #1f6b4f;
+  font-weight: 600;
+}
+
+/* ===== LOGOUT MODAL ===== */
+
+/* Wider, rounder popup (only the logout one) */
+.modal:has(.ps-logout) {
+  width: calc(100% - 32px);
+  max-width: 500px;
+  padding: 34px;
+  border-radius: 20px;
+}
+
+.ps-logout {
+  text-align: left;
+  padding: 0;
+}
+
+/* Figma has no icon */
+.ps-logout .logout-icon {
+  display: none;
+}
+
+.ps-logout .logout-title {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #1b2a24;
+  text-align: left;
+}
+
+.ps-logout .logout-text {
+  margin: 0 0 32px;
+  font-size: 16px;
+  color: #6b7c74;
+  text-align: left;
+}
+
+.ps-logout .modal-actions {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  gap: 18px;
+  margin-top: 0;
+}
+
+.ps-logout .modal-actions .btn {
+  width: auto;
+  min-width: 108px;
+  min-height: 52px;
+  padding: 0 24px;
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.ps-logout .btn-outline {
+  background: #fff;
+  color: #1f6b4f;
+  border: 1px solid #1f6b4f;
+}
+
+.ps-logout .btn-primary {
+  background: #246b54;
+  color: #fff;
+  border: 1px solid #246b54;
+}
+
+.ps-logout .btn-primary:hover {
+  background: #1b5844;
+}
+
+/* =====================================================
+   RESPONSIVE DESIGN
+   ===================================================== */
+
+/* Smaller laptops */
+
+@media (max-width: 1200px) and (min-width: 769px) {
+  .ps-sidebar {
+    width: 215px;
+    min-width: 215px;
+  }
+
+  .ps-main .page {
+    padding: 26px 24px 40px;
+  }
+
+  .ps-main .dash-grid {
+    gap: 16px;
+  }
+}
+
+/* Tablets and mobile */
+
+@media (max-width: 768px) {
+  .ps-header {
+    height: 60px;
+    min-height: 60px;
+    padding: 0 16px;
+  }
+
+  .ps-brand {
+    font-size: 17px;
+  }
+
+  .ps-logo {
+    width: 34px;
+    height: 34px;
+  }
+
+  .ps-sidebar {
+    display: none;
+  }
+
+  .ps-user {
+    display: none;
+  }
+
+  .ps-burger {
+    display: block;
+  }
+
+  .bottom-nav {
+    display: flex;
+  }
+
+  .ps-main .page {
+    padding: 22px 16px 90px;
+  }
+
+  .ps-main .page h1,
+  .ps-main .page .ba-title {
+    font-size: 24px;
+  }
+
+  .ps-main .hero {
+    flex-wrap: wrap;
+    padding: 18px;
+    gap: 12px;
+  }
+
+  .ps-main .hero-avatar {
+    width: 50px;
+    height: 50px;
+    min-width: 50px;
+    font-size: 17px;
+  }
+
+  .ps-main .welcome {
+    font-size: 20px;
+  }
+
+  .ps-main .hero-btn {
+    width: 100%;
+    margin: 8px 0 0;
+  }
+
+  .ps-main .dash-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .ps-main .page > div[style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+
+  .ps-main .page > div[style*="grid-template-columns"] > .card {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+  }
+
+  .ps-main .card {
+    padding: 16px;
+  }
+
+  .ps-main .recent-table {
+    font-size: 12px;
+  }
+
+  .ps-main .recent-table th,
+  .ps-main .recent-table td {
+    padding: 10px 8px;
+  }
+}
+
+/* Very small phones */
+
+@media (max-width: 420px) {
+  .ps-main .page {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .ps-main .card-row > strong {
+    font-size: 14px;
+  }
+
+  .ps-main .btn {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+}
