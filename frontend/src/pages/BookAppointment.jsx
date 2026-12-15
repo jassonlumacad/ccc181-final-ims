@@ -1,21 +1,25 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import SheetPicker from '../components/SheetPicker';
 import Icon from '../components/Icon';
 import {
   TIME_SLOTS, LOCATION, getAppointments, saveAppointments,
-  formatDate, takenSlots, nextRef,
+  formatDate, takenSlots, nextRef, toTime,
 } from '../data/appointmentStore';
 
 const purposes = [
   'Medical Consultation',
-  'First Aid / Minor Injury',
+  'Follow-up Check-up',
   'Dental Service',
   'Freshman Health Examination',
   'Pre-employment Medical Clearance',
   'Other',
 ];
+const purposeOptions = purposes.map((p) => ({ value: p, label: p }));
 
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+
+/* ---------- helpers ---------- */
 function startOfDay(d) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
@@ -32,8 +36,113 @@ function toMinutes(t) {
 function longDate(d) {
   return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 }
+function fmtSize(bytes) {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+// The page scrolls inside .ps-main on desktop and in the window on mobile
+function scrollToTop() {
+  document.querySelector('.ps-main')?.scrollTo?.({ top: 0, behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
-/* ---------- Date & time bottom sheet ---------- */
+/* ---------- small inline icons ---------- */
+function Svg({ children, size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+const UploadIcon = ({ size }) => (
+  <Svg size={size}><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M4 20h16" /></Svg>
+);
+const FileIcon = ({ size }) => (
+  <Svg size={size}>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+    <path d="M14 3v5h5" /><path d="M9 13h6" /><path d="M9 17h6" />
+  </Svg>
+);
+const InfoIcon = ({ size }) => (
+  <Svg size={size}><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 8h.01" /></Svg>
+);
+const CheckIcon = ({ size }) => (
+  <Svg size={size}><polyline points="20 6 9 17 4 12" /></Svg>
+);
+const PencilIcon = ({ size }) => (
+  <Svg size={size}><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></Svg>
+);
+
+/* ---------- dropdown (matches the Figma list style) ---------- */
+function Select({ id, placeholder, options, value, onChange, error, header, emptyText }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    function onDown(e) {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') setOpen(false);
+    }
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const current = options.find((o) => o.value === value);
+
+  return (
+    <div className="ba-select" ref={ref}>
+      <button
+        id={id}
+        type="button"
+        className={`ba-input ba-select-btn ${open ? 'open' : ''} ${error ? 'error' : ''} ${current ? '' : 'placeholder'}`}
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+      >
+        <span>{current ? current.display || current.label : placeholder}</span>
+        <span className={`ba-chev ${open ? 'up' : ''}`}><Icon name="chevronDown" size={16} /></span>
+      </button>
+
+      {open && (
+        <div className="ba-menu" role="listbox">
+          {header && (
+            <div className="ba-menu-head">
+              <strong>{header.title}</strong>
+              {header.sub && <small>{header.sub}</small>}
+            </div>
+          )}
+          {options.length === 0 && <div className="ba-menu-empty">{emptyText || 'No options available'}</div>}
+          {options.map((o) => (
+            <button
+              key={o.value}
+              type="button"
+              role="option"
+              aria-selected={value === o.value}
+              className={`ba-opt ${value === o.value ? 'selected' : ''}`}
+              onClick={() => {
+                onChange(o.value);
+                setOpen(false);
+              }}
+            >
+              {o.label}
+              {o.sub && <small>{o.sub}</small>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- "Select date & time" pop-up ---------- */
 function DateTimeSheet({ initial, onConfirm, onClose }) {
   const today = startOfDay(new Date());
   const startDate = initial?.date || today;
@@ -41,6 +150,14 @@ function DateTimeSheet({ initial, onConfirm, onClose }) {
   const [selDate, setSelDate] = useState(initial?.date || null);
   const [selTime, setSelTime] = useState(initial?.time || '');
   const [err, setErr] = useState('');
+
+  useEffect(() => {
+    function onKey(e) {
+      if (e.key === 'Escape') onClose();
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const y = view.getFullYear();
   const m = view.getMonth();
@@ -77,19 +194,22 @@ function DateTimeSheet({ initial, onConfirm, onClose }) {
   function confirm() {
     if (!selDate) return setErr('Please select a date.');
     if (!selTime) return setErr('Please select an available time slot.');
-    onConfirm(selDate, selTime);
+    return onConfirm(selDate, selTime);
   }
 
   return (
     <div className="ba-backdrop" onClick={onClose}>
-      <div className="ba-sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="ba-sheet" role="dialog" aria-modal="true" aria-label="Select date and time" onClick={(e) => e.stopPropagation()}>
         <div className="ba-handle" />
-        <h3 className="ba-sheet-title">Select date &amp; time</h3>
+        <div className="ba-sheet-head">
+          <h3 className="ba-sheet-title">Select date &amp; time</h3>
+          <button type="button" className="ba-x" onClick={onClose} aria-label="Close">×</button>
+        </div>
 
         <div className="ba-month">
-          <button type="button" disabled={!canPrev} onClick={() => setView(new Date(y, m - 1, 1))}>‹</button>
+          <button type="button" disabled={!canPrev} onClick={() => setView(new Date(y, m - 1, 1))} aria-label="Previous month">‹</button>
           <strong>{view.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</strong>
-          <button type="button" disabled={!canNext} onClick={() => setView(new Date(y, m + 1, 1))}>›</button>
+          <button type="button" disabled={!canNext} onClick={() => setView(new Date(y, m + 1, 1))} aria-label="Next month">›</button>
         </div>
 
         <div className="ba-grid">
@@ -115,23 +235,20 @@ function DateTimeSheet({ initial, onConfirm, onClose }) {
 
         <h4 className="ba-sub">Select Time</h4>
         <div className="ba-times">
-          {TIME_SLOTS.map((t) => {
-            const off = isUnavailable(t);
-            return (
-              <button
-                key={t}
-                type="button"
-                disabled={off}
-                className={`ba-time ${selTime === t ? 'sel' : ''}`}
-                onClick={() => pickTime(t)}
-              >
-                {t}
-              </button>
-            );
-          })}
+          {TIME_SLOTS.map((t) => (
+            <button
+              key={t}
+              type="button"
+              disabled={isUnavailable(t)}
+              className={`ba-time ${selTime === t ? 'sel' : ''}`}
+              onClick={() => pickTime(t)}
+            >
+              {t}
+            </button>
+          ))}
         </div>
 
-        {err && <div className="field-error" style={{ marginTop: 8 }}>{err}</div>}
+        {err && <div className="ba-err">{err}</div>}
 
         <div className="ba-legend">
           <span><i className="dot sel" /> Selected</span>
@@ -139,7 +256,7 @@ function DateTimeSheet({ initial, onConfirm, onClose }) {
           <span><i className="dot full" /> Full</span>
         </div>
 
-        <button type="button" className="btn btn-primary" style={{ marginTop: 12 }} onClick={confirm}>
+        <button type="button" className="ba-btn ba-btn-primary ba-mt" onClick={confirm}>
           Confirm Date &amp; Time
         </button>
       </div>
@@ -151,30 +268,69 @@ function DateTimeSheet({ initial, onConfirm, onClose }) {
 export default function BookAppointment() {
   const navigate = useNavigate();
   const [purpose, setPurpose] = useState('');
+  const [specifyPurpose, setSpecifyPurpose] = useState('');
+  const [previousVisit, setPreviousVisit] = useState('');
   const [notes, setNotes] = useState('');
-  const [slot, setSlot] = useState(null); // { date: Date, time: string }
+  const [slot, setSlot] = useState(null);
+  const [file, setFile] = useState(null);
+  const [uploadErr, setUploadErr] = useState('');
   const [errors, setErrors] = useState({});
   const [banner, setBanner] = useState('');
   const [showSheet, setShowSheet] = useState(false);
   const [booked, setBooked] = useState(null);
+  const fileRef = useRef(null);
+  const doneBtnRef = useRef(null);
 
-  function handleContinue() {
+  // Completed visits for the "Previous Visit" dropdown, newest first
+  const completedVisits = getAppointments()
+    .filter((a) => String(a.status).toLowerCase() === 'completed')
+    .sort((a, b) => toTime(b) - toTime(a))
+    .map((a) => ({
+      value: `${a.date} - ${a.purpose}`,
+      label: a.date,
+      sub: a.purpose,
+      display: `${a.date} - ${a.purpose}`,
+    }));
+
+  useEffect(() => {
+    if (booked) doneBtnRef.current?.focus();
+  }, [booked]);
+
+  function handleFile(e) {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    if (!ALLOWED_TYPES.includes(f.type)) {
+      setUploadErr('Only PDF, JPG or PNG files are allowed.');
+      return;
+    }
+    if (f.size > MAX_FILE_BYTES) {
+      setUploadErr('That file is larger than 5 MB. Please choose a smaller one.');
+      return;
+    }
+    setUploadErr('');
+    setFile({ name: f.name, size: f.size });
+  }
+
+  function handleConfirmBooking() {
     const e = {};
     if (!purpose) e.purpose = 'Please select a purpose of visit.';
+    if (purpose === 'Other' && !specifyPurpose.trim()) e.specify = 'Please specify the purpose.';
+    if (purpose === 'Follow-up Check-up' && !previousVisit) e.previous = 'Please select a previous visit.';
     if (!slot) e.slot = 'Please select an appointment date and time.';
+
     if (Object.keys(e).length > 0) {
       setErrors(e);
       setBanner('Please complete the required fields.');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToTop();
       return;
     }
 
     const dateStr = formatDate(slot.date);
-    // Slot taken in the meantime?
     if (takenSlots(dateStr).includes(slot.time)) {
       setErrors({ slot: 'Please pick another schedule.' });
       setBanner('The selected schedule is no longer available. Please choose another schedule.');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToTop();
       return;
     }
 
@@ -182,198 +338,413 @@ export default function BookAppointment() {
     const appt = {
       id: Date.now(),
       ref: nextRef(list),
-      purpose,
+      purpose: purpose === 'Other' ? specifyPurpose.trim() : purpose,
+      previousVisit: purpose === 'Follow-up Check-up' ? previousVisit : '',
       notes: notes.trim(),
+      labFile: file, // file name and size only (the file itself is not stored)
       date: dateStr,
       time: slot.time,
       status: 'Pending',
       location: LOCATION,
     };
     saveAppointments([appt, ...list]);
-    setBooked(appt);
-    window.scrollTo({ top: 0 });
+    setBanner('');
+    setBooked({ ...appt, dateLabel: longDate(slot.date) });
   }
 
   const styles = (
     <style>{`
-      .ba-title { font-size: 20px; margin: 0 0 2px; color: #17483a; }
-      .ba-sub-text { font-size: 13px; color: #6b7c74; margin: 0 0 16px; }
-      textarea.input { min-height: 90px; resize: vertical; font-family: inherit; }
-      .ba-datebtn { display: flex; justify-content: space-between; align-items: center; text-align: left; cursor: pointer; }
-      .ba-datebtn.placeholder { color: #8a9a92; }
-      .ba-selected { background: #eef3f0; border-radius: 8px; padding: 10px 12px; font-size: 11px; color: #6b7c74; margin-bottom: 14px; }
-      .ba-selected strong { display: block; color: #1b2a24; font-size: 12px; margin-top: 2px; }
-      .ba-actions { display: flex; gap: 10px; margin-top: 6px; }
+      /* ===== Book Appointment (Figma) ===== */
+      .ps-main .page.ba-page .ba-title {
+        font-size: 28px; line-height: 1.2; font-weight: 700; color: #174c3c; margin: 0 0 4px;
+      }
+      .ps-main .page.ba-page .ba-sub-text {
+        font-size: 13px; line-height: 1.4; color: #6b7a73; margin: 0 0 20px;
+      }
+      .ba-alert {
+  margin: 0 0 16px; padding: 10px 14px; border-radius: 10px;
+  background: #fdecea; border: 1px solid #f1b9b3; color: #d93a2b; font-size: 13px;
+}
+.ba-layout {
+  display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 20px; align-items: start;
+}
+      .ba-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
-      .ba-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; }
+      .ba-box {
+        background: #fff; border: 1px solid #dfe8e3; border-radius: 14px;
+        padding: 18px 20px; box-shadow: 0 1px 3px rgba(23, 76, 60, 0.04);
+      }
+      .ba-field + .ba-field { margin-top: 14px; }
+      .ba-label {
+        display: flex; align-items: center; gap: 8px; margin: 0 0 8px;
+        font-size: 13px; font-weight: 700; color: #26332e;
+      }
+      .ba-label svg { color: #3c4a44; flex-shrink: 0; }
+      .ba-label .req { color: #d93a2b; margin-left: -4px; }
+      .ba-label .opt { font-size: 11px; font-weight: 400; color: #6b7a73; }
+
+      .ba-page .ba-input {
+        width: 100%; padding: 10px 12px; border: 1px solid #d5dfda; border-radius: 8px;
+        background: #fff; color: #26332e; font: inherit; font-size: 13px; outline: none;
+      }
+      .ba-page .ba-input::placeholder { color: #9aa8a1; }
+      .ba-page .ba-input:focus,
+      .ba-page .ba-input.open { border-color: #256b55; box-shadow: 0 0 0 3px rgba(37, 107, 85, 0.12); }
+      .ba-page .ba-input.error { border-color: #d93a2b; background: #fdf3f1; }
+      .ba-err { margin-top: 6px; font-size: 12px; color: #d93a2b; }
+
+      .ba-select { position: relative; }
+      .ba-select-btn, .ba-datebtn {
+        display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        text-align: left; cursor: pointer;
+      }
+      .ba-select-btn.placeholder, .ba-datebtn.placeholder { color: #8a9a92; }
+      .ba-chev { display: flex; color: #3c4a44; transition: transform 0.15s ease; }
+      .ba-chev.up { transform: rotate(180deg); }
+      .ba-datebtn svg { color: #3c4a44; flex-shrink: 0; }
+
+      .ba-menu {
+        position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 60;
+        background: #fff; border: 1px solid #dfe8e3; border-radius: 10px; padding: 6px;
+        max-height: 280px; overflow-y: auto; box-shadow: 0 10px 24px rgba(23, 76, 60, 0.14);
+      }
+      .ba-menu-head { padding: 8px 10px 8px; }
+      .ba-menu-head strong { display: block; font-size: 13px; color: #26332e; }
+      .ba-menu-head small { display: block; font-size: 11px; color: #6b7a73; margin-top: 2px; }
+      .ba-menu-empty { padding: 12px; font-size: 12px; color: #6b7a73; }
+      .ba-opt {
+        display: block; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 2px;
+        border: 1px solid transparent; border-radius: 8px; background: none;
+        font: inherit; font-size: 12px; color: #26332e; cursor: pointer;
+      }
+      .ba-opt small { display: block; margin-top: 2px; font-size: 10px; color: #6b7a73; }
+      .ba-opt:hover { background: #eef5f1; }
+      .ba-opt.selected { background: #dcebe4; border-color: #256b55; font-weight: 600; }
+
+      .ba-textwrap { position: relative; }
+      .ba-page textarea.ba-input { min-height: 104px; resize: none; padding-bottom: 28px; }
+      .ba-count { position: absolute; right: 10px; bottom: 8px; font-size: 10px; color: #8a9a92; }
+
+      /* Upload */
+      .ba-drop {
+        display: block; width: 100%; padding: 18px 12px; border: 1.5px dashed #9fc2b3;
+        border-radius: 10px; background: #f1f8f4; text-align: center; cursor: pointer;
+        font: inherit; font-size: 10px; color: #6b7a73;
+      }
+      .ba-drop:hover { background: #e8f3ed; }
+      .ba-drop-ic {
+        width: 32px; height: 32px; margin: 0 auto 8px; border-radius: 50%;
+        background: #d6e6e0; color: #256b55; display: flex; align-items: center; justify-content: center;
+      }
+      .ba-drop strong { display: block; margin-bottom: 2px; font-size: 12px; color: #256b55; }
+      .ba-file {
+        display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+        border: 1px solid #dfe8e3; border-radius: 10px; background: #fff;
+      }
+      .ba-file-ic {
+        width: 32px; height: 32px; border-radius: 8px; background: #d6e6e0; color: #256b55;
+        display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      }
+      .ba-file-text { flex: 1; min-width: 0; }
+      .ba-file-text strong {
+        display: block; font-size: 12px; color: #26332e;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .ba-file-text small { font-size: 10px; color: #6b7a73; }
+      .ba-file-x {
+        background: none; border: none; color: #6b7a73; font-size: 20px; line-height: 1;
+        cursor: pointer; padding: 2px 6px; border-radius: 6px;
+      }
+      .ba-file-x:hover { background: #eef3f0; color: #26332e; }
+
+      .ba-note {
+        display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px;
+        background: #e3efe9; border-radius: 10px; font-size: 11px; line-height: 1.5; color: #3c4a44;
+      }
+      .ba-note svg { color: #174c3c; flex-shrink: 0; margin-top: 1px; }
+
+      /* Buttons */
+      .ba-actions { display: flex; flex-direction: column; gap: 10px; }
+      .ba-btn {
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        width: 100%; padding: 11px 16px; border-radius: 10px; border: 1.5px solid #174c3c;
+        font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+        transition: background 0.15s ease;
+      }
+      .ba-btn:focus-visible { outline: 2px solid #256b55; outline-offset: 2px; }
+      .ba-btn-primary { background: #174c3c; color: #fff; }
+      .ba-btn-primary:hover { background: #1d5a45; }
+      .ba-btn-outline { background: #fff; color: #174c3c; }
+      .ba-btn-outline:hover { background: #eef5f1; }
+      .ba-mt { margin-top: 14px; }
+
+      /* Date & time pop-up */
+      .ba-backdrop { position: fixed; inset: 0; background: rgba(15, 40, 32, 0.55); z-index: 250; }
       .ba-sheet {
         position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
         width: 100%; max-width: 430px; max-height: 92vh; overflow-y: auto;
-        background: #fff; border-radius: 20px 20px 0 0; padding: 10px 16px 20px;
+        background: #fff; border-radius: 20px 20px 0 0; padding: 10px 18px 20px;
       }
       .ba-handle { width: 40px; height: 4px; background: #d4dcd8; border-radius: 4px; margin: 0 auto 10px; }
-      .ba-sheet-title { font-size: 15px; margin: 0 0 8px; }
-      .ba-month { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; }
-      .ba-month button { background: none; border: none; font-size: 20px; cursor: pointer; color: #1b2a24; padding: 0 8px; }
+      .ba-sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+      .ba-sheet-title { font-size: 15px; font-weight: 700; margin: 0; color: #26332e; }
+      .ba-x { background: none; border: none; font-size: 22px; line-height: 1; color: #6b7a73; cursor: pointer; padding: 0 4px; }
+      .ba-month { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; color: #26332e; }
+      .ba-month button { background: none; border: none; font-size: 20px; cursor: pointer; color: #26332e; padding: 0 8px; }
       .ba-month button:disabled { color: #c3cdc8; cursor: default; }
       .ba-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-      .ba-wd { text-align: center; font-size: 11px; color: #6b7c74; padding: 4px 0; }
+      .ba-wd { text-align: center; font-size: 11px; color: #6b7a73; padding: 4px 0; }
       .ba-day {
-        height: 34px; border-radius: 8px; border: 1px solid #cfdad4; background: #fff;
-        font-size: 12px; color: #1b2a24; cursor: pointer;
+        height: 34px; border-radius: 8px; border: 1px solid #dfe8e3; background: #fff;
+        font: inherit; font-size: 12px; color: #26332e; cursor: pointer;
       }
+      .ba-day:hover:not(:disabled):not(.sel) { background: #eef5f1; }
       .ba-day:disabled { background: #eef3f0; border-color: #eef3f0; color: #b5c0ba; cursor: default; }
-      .ba-day.sel { background: #1f6b4f; border-color: #1f6b4f; color: #fff; font-weight: 700; }
-      .ba-sub { font-size: 13px; margin: 16px 0 8px; }
+      .ba-day.sel { background: #174c3c; border-color: #174c3c; color: #fff; font-weight: 700; }
+      .ba-sub { font-size: 13px; font-weight: 700; margin: 16px 0 8px; color: #26332e; }
       .ba-times { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
       .ba-time {
-        padding: 10px 0; border-radius: 8px; border: 1px solid #cfdad4; background: #fff;
-        font-size: 12px; color: #1b2a24; cursor: pointer;
+        padding: 9px 0; border-radius: 8px; border: 1px solid #dfe8e3; background: #fff;
+        font: inherit; font-size: 12px; color: #26332e; cursor: pointer;
       }
+      .ba-time:hover:not(:disabled):not(.sel) { background: #eef5f1; }
       .ba-time:disabled { background: #eef3f0; border-color: #eef3f0; color: #b5c0ba; cursor: default; }
-      .ba-time.sel { background: #1f6b4f; border-color: #1f6b4f; color: #fff; font-weight: 700; }
-      .ba-legend { display: flex; gap: 14px; font-size: 11px; color: #6b7c74; margin-top: 10px; }
-      .ba-legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; border: 1px solid #cfdad4; }
-      .ba-legend .dot.sel { background: #1f6b4f; border-color: #1f6b4f; }
+      .ba-time.sel { background: #174c3c; border-color: #174c3c; color: #fff; font-weight: 700; }
+      .ba-legend { display: flex; gap: 14px; margin-top: 12px; font-size: 11px; color: #6b7a73; }
+      .ba-legend .dot { display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 2px; border: 1px solid #dfe8e3; }
+      .ba-legend .dot.sel { background: #174c3c; border-color: #174c3c; }
       .ba-legend .dot.av { background: #fff; }
       .ba-legend .dot.full { background: #eef3f0; border-color: #eef3f0; }
 
-      .ba-done { text-align: center; }
-      .ba-check {
-        width: 56px; height: 56px; border-radius: 50%; background: #e3f0ea; color: #1f6b4f;
-        font-size: 26px; display: flex; align-items: center; justify-content: center; margin: 8px auto 12px;
+      /* "Appointment Booked" pop-up */
+      .ba-overlay {
+        position: fixed; inset: 0; z-index: 300; padding: 20px; overflow-y: auto;
+        background: rgba(15, 40, 32, 0.55);
+        display: flex; align-items: center; justify-content: center;
       }
-      .ba-done h2 { margin: 0 0 2px; font-size: 20px; }
-      .ba-done p { margin: 0 0 16px; font-size: 13px; color: #6b7c74; }
-      .ba-details { background: #fff; border: 1px solid #cfdad4; border-radius: 12px; padding: 4px 14px; text-align: left; margin-bottom: 16px; }
-      .ba-row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; font-size: 12px; border-bottom: 1px solid #eef3f0; }
+      .ba-done {
+        width: 100%; max-width: 400px; max-height: 100%; overflow-y: auto;
+        background: #fff; border-radius: 18px; padding: 28px 26px 22px; text-align: center;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      }
+      .ba-check {
+        width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 50%;
+        background: #d6e6e0; color: #174c3c; display: flex; align-items: center; justify-content: center;
+      }
+      .ba-done h2 { margin: 0 0 4px; font-size: 22px; font-weight: 700; color: #174c3c; }
+      .ba-done-sub { margin: 0 0 16px; font-size: 13px; color: #6b7a73; }
+      .ba-details {
+        margin-bottom: 14px; padding: 2px 14px; text-align: left;
+        border: 1px solid #dfe8e3; border-radius: 12px;
+      }
+      .ba-row {
+        display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        padding: 9px 0; font-size: 12px; border-bottom: 1px solid #e8eeea;
+      }
       .ba-row:last-child { border-bottom: none; }
-      .ba-row span { color: #6b7c74; }
-      .ba-row strong { text-align: right; }
+      .ba-row > span { color: #6b7a73; }
+      .ba-row > strong { text-align: right; color: #26332e; font-weight: 600; }
+      .ba-gap { margin-top: 8px; }
+      .ba-done-note { margin: 12px 0 0; font-size: 11px; color: #6b7a73; }
 
-      /* Desktop only: left-aligned white card, small buttons on the right (like the Figma) */
-      @media (min-width: 1024px) {
-        .patient-main .page.ba-page { max-width: none; margin: 0; padding: 24px 16px; }
-        .ba-title { font-size: 24px; }
-        .ba-card {
-          background: #fff; border: 1px solid #cfdad4; border-radius: 12px;
-          padding: 20px; max-width: 760px;
-        }
-        .ba-card .field:last-of-type { margin-bottom: 0; }
-        .ba-actions { justify-content: flex-end; margin-top: 16px; }
-        .ba-actions .btn { width: auto; padding: 8px 22px; font-size: 13px; }
+      @media (max-width: 900px) {
+        .ba-layout { grid-template-columns: 1fr; }
+      }
 
-        /* Date & time popup: centered modal instead of a bottom sheet */
+      /* Date & time becomes a centered pop-up on laptop/desktop */
+      @media (min-width: 769px) {
         .ba-backdrop { display: flex; align-items: center; justify-content: center; padding: 20px; }
         .ba-sheet {
           position: static; transform: none; bottom: auto; left: auto;
-          width: 100%; max-width: 540px; max-height: 90vh;
-          border-radius: 14px; padding: 18px 22px 20px;
+          width: 100%; max-width: 400px; max-height: 90vh;
+          border-radius: 16px; padding: 20px 22px 22px;
+          box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
         }
         .ba-handle { display: none; }
-        .ba-day { height: 30px; border-color: transparent; }
-        .ba-day:disabled { background: transparent; border-color: transparent; }
-        .ba-day.sel { border-color: #1f6b4f; }
-        .ba-times { gap: 8px; }
-        .ba-time { padding: 8px 0; }
+      }
+
+      @media (max-width: 768px) {
+        .ps-main .page.ba-page .ba-title { font-size: 24px; }
+        .ba-box { padding: 16px; }
       }
     `}</style>
   );
 
-  /* ----- Confirmation screen ----- */
-  if (booked) {
-    return (
-      <>
-        {styles}
-        <div className="page ba-done">
-          <div className="ba-check">✓</div>
-          <h2>Appointment Booked</h2>
-          <p>Please wait for confirmation.</p>
-
-          <div className="ba-details">
-            <div className="ba-row"><span>Reference no.</span><strong>{booked.ref}</strong></div>
-            <div className="ba-row"><span>Purpose</span><strong>{booked.purpose}</strong></div>
-            <div className="ba-row"><span>Date</span><strong>{longDate(new Date(booked.date))}</strong></div>
-            <div className="ba-row"><span>Time</span><strong>{booked.time}</strong></div>
-            <div className="ba-row"><span>Location</span><strong>{booked.location}</strong></div>
-            <div className="ba-row">
-              <span>Status</span>
-              <strong><span className="badge badge-pending" style={{ color: '#b7791f' }}>{booked.status}</span></strong>
-            </div>
-          </div>
-
-          <button className="btn btn-primary" onClick={() => navigate('/patient/history')}>
-            View Appointment History
-          </button>
-          <button className="btn btn-outline" style={{ marginTop: 8 }} onClick={() => navigate('/patient/dashboard')}>
-            Back to Dashboard
-          </button>
-          <p style={{ marginTop: 14, fontSize: 11 }}>A confirmation email was sent</p>
-        </div>
-      </>
-    );
-  }
-
-  /* ----- Form ----- */
   return (
     <>
       {styles}
-      <div className="page ba-page">
+
+      <div className="page page-wide ba-page">
         <h1 className="ba-title">Book Appointment</h1>
         <p className="ba-sub-text">Choose a purpose, date, and time</p>
 
-        <div className="ba-card">
-          {banner && <div className="alert-error">{banner}</div>}
+        {banner && <div className="ba-alert" role="alert">{banner}</div>}
 
-          <div className="field">
-            <label>Purpose of visit *</label>
-            <SheetPicker
-              title="Purpose of visit"
-              placeholder="Select purpose"
-              options={purposes}
-              value={purpose}
-              onChange={(v) => {
-                setPurpose(v);
-                setErrors((x) => ({ ...x, purpose: '' }));
-              }}
-              error={errors.purpose}
-            />
-            {errors.purpose && <div className="field-error">{errors.purpose}</div>}
+        <div className="ba-layout">
+          {/* ===== Left column ===== */}
+          <div className="ba-col">
+            {/* Purpose of Visit */}
+            <section className="ba-box">
+              <div className="ba-field">
+                <label className="ba-label" htmlFor="ba-purpose">
+                  <Icon name="heartPulse" size={16} />
+                  Purpose of Visit <span className="req">*</span>
+                </label>
+                <Select
+                  id="ba-purpose"
+                  placeholder="Select purpose"
+                  options={purposeOptions}
+                  value={purpose}
+                  onChange={(v) => {
+                    setPurpose(v);
+                    setSpecifyPurpose('');
+                    setPreviousVisit('');
+                    setErrors((x) => ({ ...x, purpose: '', specify: '', previous: '' }));
+                  }}
+                  error={errors.purpose}
+                />
+                {errors.purpose && <div className="ba-err">{errors.purpose}</div>}
+              </div>
+
+              {purpose === 'Follow-up Check-up' && (
+                <div className="ba-field">
+                  <label className="ba-label" htmlFor="ba-previous">
+                    <PencilIcon size={16} />
+                    Previous Visit <span className="req">*</span>
+                  </label>
+                  <Select
+                    id="ba-previous"
+                    placeholder="Select Previous Visit"
+                    options={completedVisits}
+                    value={previousVisit}
+                    header={{ title: 'Select Previous Visit', sub: 'Completed consultations only' }}
+                    emptyText="No completed visits found"
+                    onChange={(v) => {
+                      setPreviousVisit(v);
+                      setErrors((x) => ({ ...x, previous: '' }));
+                    }}
+                    error={errors.previous}
+                  />
+                  {errors.previous && <div className="ba-err">{errors.previous}</div>}
+                </div>
+              )}
+
+              {purpose === 'Other' && (
+                <div className="ba-field">
+                  <label className="ba-label" htmlFor="ba-specify">
+                    <PencilIcon size={16} />
+                    Specify purpose <span className="req">*</span>
+                  </label>
+                  <input
+                    id="ba-specify"
+                    className={`ba-input ${errors.specify ? 'error' : ''}`}
+                    placeholder="e.g. Request for vaccination"
+                    value={specifyPurpose}
+                    onChange={(e) => {
+                      setSpecifyPurpose(e.target.value);
+                      setErrors((x) => ({ ...x, specify: '' }));
+                    }}
+                  />
+                  {errors.specify && <div className="ba-err">{errors.specify}</div>}
+                </div>
+              )}
+            </section>
+
+            {/* Date & Time */}
+            <section className="ba-box">
+              <label className="ba-label" htmlFor="ba-date">
+                <Icon name="calendar" size={16} />
+                Date &amp; Time <span className="req">*</span>
+              </label>
+              <button
+                id="ba-date"
+                type="button"
+                className={`ba-input ba-datebtn ${errors.slot ? 'error' : ''} ${slot ? '' : 'placeholder'}`}
+                onClick={() => setShowSheet(true)}
+              >
+                <span>{slot ? `${longDate(slot.date)} at ${slot.time}` : 'Select date and time'}</span>
+                <Icon name="calendar" size={16} />
+              </button>
+              {errors.slot && <div className="ba-err">{errors.slot}</div>}
+            </section>
+
+            {/* Reason for Visit / Symptoms */}
+            <section className="ba-box">
+              <label className="ba-label" htmlFor="ba-notes">
+                <FileIcon size={16} />
+                Reason for Visit / Symptoms <span className="opt">(Optional)</span>
+              </label>
+              <div className="ba-textwrap">
+                <textarea
+                  id="ba-notes"
+                  className="ba-input"
+                  placeholder="Briefly describe your concern..."
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  maxLength={500}
+                />
+                <span className="ba-count">{notes.length}/500</span>
+              </div>
+            </section>
           </div>
 
-          <div className="field">
-            <label>Notes (optional)</label>
-            <textarea
-              className="input"
-              placeholder="Describe your concern"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-            />
-          </div>
+          {/* ===== Right column ===== */}
+          <div className="ba-col">
+            <section className="ba-box">
+              <div className="ba-label">
+                <UploadIcon size={16} />
+                Upload Laboratory Results <span className="opt">(Optional)</span>
+              </div>
 
-          <div className="field">
-            <label>Date &amp; time *</label>
-            <button
-              type="button"
-              className={`input ba-datebtn ${errors.slot ? 'error' : ''} ${slot ? '' : 'placeholder'}`}
-              onClick={() => setShowSheet(true)}
-            >
-              <span>{slot ? `${longDate(slot.date)} at ${slot.time}` : 'Select date and time'}</span>
-              <Icon name="calendar" size={16} />
-            </button>
-            {errors.slot && <div className="field-error">{errors.slot}</div>}
-          </div>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                onChange={handleFile}
+                hidden
+              />
 
-          {slot && (
-            <div className="ba-selected">
-              Selected:
-              <strong>{longDate(slot.date)} at {slot.time}</strong>
+              {file ? (
+                <div className="ba-file">
+                  <span className="ba-file-ic"><FileIcon size={16} /></span>
+                  <div className="ba-file-text">
+                    <strong>{file.name}</strong>
+                    <small>{fmtSize(file.size)}</small>
+                  </div>
+                  <button
+                    type="button"
+                    className="ba-file-x"
+                    onClick={() => setFile(null)}
+                    aria-label="Remove file"
+                  >
+                    ×
+                  </button>
+                </div>
+              ) : (
+                <button type="button" className="ba-drop" onClick={() => fileRef.current?.click()}>
+                  <span className="ba-drop-ic"><UploadIcon size={16} /></span>
+                  <strong>Click to upload a file</strong>
+                  PDF, JPG or PNG · up to 5 MB
+                </button>
+              )}
+              {uploadErr && <div className="ba-err">{uploadErr}</div>}
+            </section>
+
+            <div className="ba-note">
+              <InfoIcon size={16} />
+              <span>Note: Please arrive at least 10 minutes before your scheduled appointment.</span>
             </div>
-          )}
 
-          <div className="ba-actions">
-            <button className="btn btn-outline" onClick={() => navigate('/patient/dashboard')}>Cancel</button>
-            <button className="btn btn-primary" onClick={handleContinue}>Continue</button>
+            <div className="ba-actions">
+              <button type="button" className="ba-btn ba-btn-primary" onClick={handleConfirmBooking}>
+                <Icon name="calendarCheck" size={16} />
+                Confirm Booking
+              </button>
+              <button type="button" className="ba-btn ba-btn-outline" onClick={() => navigate('/patient/dashboard')}>
+                Cancel
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -389,6 +760,46 @@ export default function BookAppointment() {
             setShowSheet(false);
           }}
         />
+      )}
+
+      {/* ===== "Appointment Booked" pop-up ===== */}
+      {booked && (
+        <div className="ba-overlay">
+          <div className="ba-done" role="dialog" aria-modal="true" aria-labelledby="ba-done-title">
+            <div className="ba-check"><CheckIcon size={28} /></div>
+            <h2 id="ba-done-title">Appointment Booked</h2>
+            <p className="ba-done-sub">Please wait for confirmation.</p>
+
+            <div className="ba-details">
+              <div className="ba-row"><span>Reference no.</span><strong>{booked.ref}</strong></div>
+              <div className="ba-row"><span>Purpose</span><strong>{booked.purpose}</strong></div>
+              <div className="ba-row"><span>Date</span><strong>{booked.dateLabel}</strong></div>
+              <div className="ba-row"><span>Time</span><strong>{booked.time}</strong></div>
+              <div className="ba-row"><span>Location</span><strong>{booked.location}</strong></div>
+              <div className="ba-row">
+                <span>Status</span>
+                <strong><span className="badge badge-pending">{booked.status}</span></strong>
+              </div>
+            </div>
+
+            <button
+              ref={doneBtnRef}
+              type="button"
+              className="ba-btn ba-btn-primary"
+              onClick={() => navigate('/patient/history')}
+            >
+              View My Appointments
+            </button>
+            <button
+              type="button"
+              className="ba-btn ba-btn-outline ba-gap"
+              onClick={() => navigate('/patient/dashboard')}
+            >
+              Back to Dashboard
+            </button>
+            <p className="ba-done-note">A confirmation email was sent to your email address.</p>
+          </div>
+        </div>
       )}
     </>
   );

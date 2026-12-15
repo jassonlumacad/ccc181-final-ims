@@ -4,7 +4,7 @@ export const DEMO_EMAIL = 'jasson.lumacad@msunaawan.edu.ph';
 export const PREFIX = 'appointments:';
 
 export const LOCATION = 'MSU at Naawan Infirmary';
-export const TIME_SLOTS = ['8:00 AM', '8:30 AM', '9:00 AM', '9:30 AM', '10:00 AM', '10:30 AM', '1:00 PM', '1:30 PM', '2:00 PM'];
+export const TIME_SLOTS = ['8:00-8:30 AM', '8:30-9:00 AM', '9:00-9:30 AM', '9:30-10:00 AM', '10:00-10:30 AM', '10:30-11:00 AM', '11:00-11:30', '11:30-12:00', '1:00-1:30 PM', '1:30-2:00 PM', '2:00-2:30 PM','2:30-3:00 PM','3:00- 3:30 PM','3:30-4:00 PM','4:00-4:30 PM','4:30-5:00 PM' ];
 // Demo: these slots always show as "Full", like the Figma
 export const FULL_SLOTS = ['8:30 AM', '1:30 PM'];
 

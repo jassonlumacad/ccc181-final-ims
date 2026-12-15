@@ -5,7 +5,6 @@ function StatusBadge({ status }) {
   return <span className={`badge badge-${status.toLowerCase()}`}>{status}</span>;
 }
 
-// 1 -> "1st Year", 2 -> "2nd Year" ... (text like "3rd Year" is left as is)
 function formatYear(y) {
   if (y === undefined || y === null || y === '') return '';
   const s = String(y).trim();
@@ -17,14 +16,12 @@ function formatYear(y) {
 
 export default function PatientDashboard() {
   const navigate = useNavigate();
-  const user = JSON.parse(localStorage.getItem('user'));
-  const firstName = user?.firstName || user?.name?.split(' ')[0];
+  const user = JSON.parse(localStorage.getItem('user') || 'null') || {};
+  const firstName = user?.firstName || user?.name?.split(' ')[0] || 'Patient';
 
-  // Initials for the avatar circle (e.g. "Jasson Dala" -> "JD")
-  const lastName = user?.lastName || user?.name?.split(' ').slice(1).pop();
+  const lastName = user?.lastName || user?.name?.split(' ').slice(1).pop() || '';
   const initials = ((firstName?.[0] || '') + (lastName?.[0] || '')).toUpperCase() || 'P';
 
-  // Course and year level (shown only if the account has them)
   const course = user?.course || user?.program;
   const year = formatYear(user?.yearLevel || user?.year);
   const courseYear = [course, year].filter(Boolean).join(' · ');
@@ -41,17 +38,17 @@ export default function PatientDashboard() {
   let month = '', day = '';
   if (next) {
     const parts = next.date.replace(',', '').split(' ');
-    month = parts[0].toUpperCase();
-    day = parts[1];
+    month = parts[0]?.toUpperCase() || '';
+    day = parts[1] || '';
   }
 
   return (
     <div className="page page-wide">
-      {/* Hero card: avatar, greeting, course/year and the main button */}
+      {/* Welcome Hero */}
       <div className="hero">
-        <Link to="/patient/profile" className="hero-avatar hero-avatar-link" aria-label="Open my profile" title="My profile">
-  {initials}
-</Link>
+        <Link to="/patient/profile" className="hero-avatar hero-avatar-link" aria-label="Open my profile">
+          {initials}
+        </Link>
         <div className="hero-text">
           <h2 className="welcome">Welcome, {firstName}</h2>
           {courseYear && <p className="hero-meta">{courseYear}</p>}
@@ -63,7 +60,7 @@ export default function PatientDashboard() {
       </div>
 
       <div className="dash-grid">
-        {/* Left column: Next Appointment */}
+        {/* Next Appointment */}
         <div className={`card next-card ${next?.status === 'Pending' ? 'is-pending' : ''}`}>
           <div className="card-row">
             <strong>Next Appointment</strong>
@@ -85,8 +82,12 @@ export default function PatientDashboard() {
                 </div>
               </div>
               <div className="btn-pair">
-                <button className="btn btn-outline" onClick={() => navigate('/patient/history')}>View</button>
-                <button className="btn btn-outline" onClick={() => navigate('/patient/history')}>Cancel</button>
+                <button className="btn btn-outline" onClick={() => navigate('/patient/history')}>
+                  View
+                </button>
+                <button className="btn btn-outline" onClick={() => navigate('/patient/history')}>
+                  Cancel
+                </button>
               </div>
             </>
           ) : (
@@ -100,11 +101,13 @@ export default function PatientDashboard() {
           )}
         </div>
 
-        {/* Right column: Recent Appointments */}
+        {/* Recent Appointments */}
         <div className="card">
           <div className="card-row">
             <strong>Recent Appointments</strong>
-            <Link to="/patient/history" className="link">View all</Link>
+            <Link to="/patient/history" className="link">
+              View all
+            </Link>
           </div>
 
           {recent.length === 0 ? (
@@ -123,7 +126,9 @@ export default function PatientDashboard() {
                   <tr key={a.id}>
                     <td>{a.purpose}</td>
                     <td>{a.date}</td>
-                    <td><StatusBadge status={a.status} /></td>
+                    <td>
+                      <StatusBadge status={a.status} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
