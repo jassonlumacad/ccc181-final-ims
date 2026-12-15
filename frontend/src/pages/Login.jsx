@@ -5,6 +5,8 @@ import { users } from '../data/mockData';
 import Modal from '../components/Modal';
 import logo from '../assets/logo.jpg';
 import EyeIcon from '../components/EyeIcon';
+import LanguageSwitcher from '../components/LanguageSwitcher';
+import { useLanguage } from '../i18n/LanguageContext';
 import '../login.css';
 
 /* Roles that land on the admin side. Everything else is a patient. */
@@ -30,9 +32,11 @@ function LockIcon() {
 }
 
 export default function Login() {
+  const { t } = useLanguage();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  // errors / formError store translation KEYS, so they re-translate when the language changes
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [showHelp, setShowHelp] = useState(false);
@@ -43,15 +47,15 @@ export default function Login() {
   // The "logged out" message is a toast that dismisses itself
   useEffect(() => {
     if (!showLoggedOut) return;
-    const t = setTimeout(() => setShowLoggedOut(false), 4000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setShowLoggedOut(false), 4000);
+    return () => clearTimeout(timer);
   }, [showLoggedOut]);
 
   function validate() {
     const e = {};
-    if (!email.trim()) e.email = 'This field is required';
-    else if (!/^\S+@\S+\.\S+$/.test(email.trim())) e.email = 'Please enter a valid email address';
-    if (!password) e.password = 'This field is required';
+    if (!email.trim()) e.email = 'login.errRequired';
+    else if (!/^\S+@\S+\.\S+$/.test(email.trim())) e.email = 'login.errEmail';
+    if (!password) e.password = 'login.errRequired';
     return e;
   }
 
@@ -67,7 +71,7 @@ export default function Login() {
       (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password
     );
     if (!user) {
-      setFormError('Invalid email or password. Please try again.');
+      setFormError('login.errInvalid');
       return;
     }
 
@@ -81,7 +85,7 @@ export default function Login() {
     <>
       {showLoggedOut && (
         <div className="auth-toast" role="status">
-          You have been logged out successfully.
+          {t('login.loggedOut')}
         </div>
       )}
 
@@ -90,15 +94,15 @@ export default function Login() {
         <aside className="auth-brand" aria-hidden="false">
           <div className="auth-brand-top">
             <img src={logo} alt="IMS logo" className="auth-logo" />
-            <span className="auth-brand-name">Infirmary Management System</span>
+            <span className="auth-brand-name">{t('login.brandName')}</span>
           </div>
 
           <div className="auth-brand-copy">
-            <h2>Your clinic, all in one place.</h2>
+            <h2>{t('login.brandTitle')}</h2>
             <ul>
-              <li>Schedule and follow ever clinic appointment</li>
-              <li>Keep health records organized and secure</li>
-              <li>View and print medical documents anytime</li>
+              <li>{t('login.brandPoint1')}</li>
+              <li>{t('login.brandPoint2')}</li>
+              <li>{t('login.brandPoint3')}</li>
             </ul>
           </div>
 
@@ -112,30 +116,33 @@ export default function Login() {
 
         {/* ---------- Form side ---------- */}
         <main className="auth-main">
+          {/* Language selector: top of the form side, left of the Help button */}
+          <LanguageSwitcher className="lang-switch--floating" />
+
           <button type="button" className="auth-help" onClick={() => setShowHelp(true)}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
               <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7" />
               <path d="M12 17h.01" />
             </svg>
-            Help
+            {t('common.help')}
           </button>
 
           <div className="auth-card">
             {/* Shown on phones/tablets, where the brand panel is hidden */}
             <div className="auth-mobile-brand">
               <img src={logo} alt="IMS logo" className="auth-logo" />
-              <span>Infirmary Management System</span>
+              <span>{t('login.brandName')}</span>
             </div>
 
-            <h1 className="auth-title">Welcome back!</h1>
-            <p className="auth-sub">Sign in to your IMS account to continue.</p>
+            <h1 className="auth-title">{t('login.title')}</h1>
+            <p className="auth-sub">{t('login.subtitle')}</p>
 
-            {formError && <div className="auth-alert" role="alert">{formError}</div>}
+            {formError && <div className="auth-alert" role="alert">{t(formError)}</div>}
 
             <form onSubmit={handleLogin} noValidate>
               <div className="auth-field">
-                <label htmlFor="email">Email address</label>
+                <label htmlFor="email">{t('login.email')}</label>
                 <div className="auth-input-wrap">
                   <span className="auth-input-icon"><MailIcon /></span>
                   <input
@@ -143,18 +150,18 @@ export default function Login() {
                     className={`auth-input ${errors.email ? 'error' : ''}`}
                     type="email"
                     autoComplete="email"
-                    placeholder="e.g. juan@gmail.com"
+                    placeholder={t('login.emailPlaceholder')}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
                 </div>
-                {errors.email && <div className="auth-error">{errors.email}</div>}
+                {errors.email && <div className="auth-error">{t(errors.email)}</div>}
               </div>
 
               <div className="auth-field">
                 <div className="auth-label-row">
-                  <label htmlFor="password">Password</label>
-                  <Link to="/forgot-password" className="auth-link">Forgot password?</Link>
+                  <label htmlFor="password">{t('login.password')}</label>
+                  <Link to="/forgot-password" className="auth-link">{t('login.forgot')}</Link>
                 </div>
                 <div className="auth-input-wrap">
                   <span className="auth-input-icon"><LockIcon /></span>
@@ -163,7 +170,7 @@ export default function Login() {
                     className={`auth-input has-toggle ${errors.password ? 'error' : ''}`}
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
-                    placeholder="Enter your password"
+                    placeholder={t('login.passwordPlaceholder')}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
@@ -171,26 +178,26 @@ export default function Login() {
                     type="button"
                     className="auth-toggle"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
                   >
                     <EyeIcon off={showPassword} />
                   </button>
                 </div>
-                {errors.password && <div className="auth-error">{errors.password}</div>}
+                {errors.password && <div className="auth-error">{t(errors.password)}</div>}
               </div>
 
-              <button type="submit" className="auth-btn">Login</button>
+              <button type="submit" className="auth-btn">{t('login.submit')}</button>
             </form>
 
             <p className="auth-switch">
-              New here? <Link to="/register" className="auth-link">Create an account</Link>
+              {t('login.newHere')} <Link to="/register" className="auth-link">{t('login.createAccount')}</Link>
             </p>
 
             <p className="auth-privacy">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z" />
               </svg>
-              Your health information stays private.
+              {t('login.privacy')}
             </p>
           </div>
         </main>
@@ -199,28 +206,28 @@ export default function Login() {
       {showHelp && (
         <Modal onClose={() => setShowHelp(false)}>
           <div className="modal-head">
-            <h3>Help</h3>
-            <button className="modal-close" onClick={() => setShowHelp(false)} aria-label="Close">
+            <h3>{t('common.help')}</h3>
+            <button className="modal-close" onClick={() => setShowHelp(false)} aria-label={t('common.close')}>
               <Icon name="x" size={18} />
             </button>
           </div>
-          <p className="modal-sub">Quick guide to using IMS.</p>
+          <p className="modal-sub">{t('login.helpSub')}</p>
 
           <div className="help-row">
             <Icon name="calendar" size={16} />
-            <div><strong>Appointments</strong>Patients book and track visits. Clinic staff review and manage requests.</div>
+            <div><strong>{t('login.helpAppointments')}</strong>{t('login.helpAppointmentsText')}</div>
           </div>
           <div className="help-row">
             <Icon name="file" size={16} />
-            <div><strong>Medical Documents</strong>Patients view and print their documents. Staff issue them.</div>
+            <div><strong>{t('login.helpDocs')}</strong>{t('login.helpDocsText')}</div>
           </div>
           <div className="help-row">
             <Icon name="user" size={16} />
-            <div><strong>Account &amp; Login</strong>Everyone signs in here. You'll be taken to the right dashboard for your role. Use "Forgot password?" if you need a reset.</div>
+            <div><strong>{t('login.helpAccount')}</strong>{t('login.helpAccountText')}</div>
           </div>
 
           <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={() => setShowHelp(false)}>
-            Got it
+            {t('login.gotIt')}
           </button>
         </Modal>
       )}

@@ -6,6 +6,7 @@ import Icon from '../components/Icon';
 import EyeIcon from '../components/EyeIcon';
 import { users } from '../data/mockData';
 import { setPassword } from '../data/authStore';
+import { useLanguage } from '../i18n/LanguageContext';
 
 /* There is no email server yet, so the code is shown on screen for testing.
    Set this to false once real emails are sent. */
@@ -93,31 +94,32 @@ const ErrorLine = ({ children }) => (
 );
 
 export default function ForgotPassword() {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [step, setStep] = useState('email'); // email | password | done
   const [email, setEmail] = useState('');
-  const [emailError, setEmailError] = useState('');
+  const [emailError, setEmailError] = useState(''); // a translation key
   const [sent, setSent] = useState(false); // code was requested, email is now locked
   const [issued, setIssued] = useState(null); // { code, expires, tries } or null when the email is not registered
   const [cooldown, setCooldown] = useState(0);
   const [code, setCode] = useState('');
-  const [codeError, setCodeError] = useState('');
+  const [codeError, setCodeError] = useState(''); // a translation key
   const [pw, setPw] = useState('');
   const [confirm, setConfirm] = useState('');
   const [showPw, setShowPw] = useState({});
-  const [pwError, setPwError] = useState({});
+  const [pwError, setPwError] = useState({}); // values are translation keys
   const [showHelp, setShowHelp] = useState(false);
 
   useEffect(() => {
     if (cooldown <= 0) return undefined;
-    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
   }, [cooldown]);
 
   function sendCode() {
     const value = email.trim();
-    if (!value) return setEmailError('This field is required.');
-    if (!/^\S+@\S+\.\S+$/.test(value)) return setEmailError('Please enter a valid email address.');
+    if (!value) return setEmailError('fp.errRequired');
+    if (!/^\S+@\S+\.\S+$/.test(value)) return setEmailError('fp.errEmail');
     setEmailError('');
 
     // Same screen whether or not the email exists, so nobody can check who has an account
@@ -145,7 +147,7 @@ export default function ForgotPassword() {
   function verify(ev) {
     ev.preventDefault();
     if (!sent) return sendCode();
-    if (!code.trim()) return setCodeError('Enter the verification code.');
+    if (!code.trim()) return setCodeError('fp.errEnterCode');
 
     const valid = issued && Date.now() < issued.expires && code.trim() === issued.code;
     if (valid) {
@@ -157,16 +159,16 @@ export default function ForgotPassword() {
       const tries = issued.tries + 1;
       setIssued(tries >= MAX_TRIES ? null : { ...issued, tries });
     }
-    setCodeError('Incorrect or expired code. Please try again.');
+    setCodeError('fp.errBadCode');
   }
 
   function resetPassword(ev) {
     ev.preventDefault();
     const e = {};
-    if (!pw) e.pw = 'This field is required.';
-    else if (pw.length < 8) e.pw = 'Password must be at least 8 characters long.';
-    if (!confirm) e.confirm = 'This field is required.';
-    else if (confirm !== pw) e.confirm = 'Passwords do not match.';
+    if (!pw) e.pw = 'fp.errRequired';
+    else if (pw.length < 8) e.pw = 'fp.errPwLen';
+    if (!confirm) e.confirm = 'fp.errRequired';
+    else if (confirm !== pw) e.confirm = 'fp.errMismatch';
     setPwError(e);
     if (Object.keys(e).length) return;
 
@@ -192,12 +194,12 @@ export default function ForgotPassword() {
           type="button"
           className="fp-eye"
           onClick={() => setShowPw((s) => ({ ...s, [name]: !s[name] }))}
-          aria-label={showPw[name] ? 'Hide password' : 'Show password'}
+          aria-label={showPw[name] ? t('login.hidePassword') : t('login.showPassword')}
         >
           <EyeIcon off={!!showPw[name]} />
         </button>
       </div>
-      {pwError[name] && <ErrorLine>{pwError[name]}</ErrorLine>}
+      {pwError[name] && <ErrorLine>{t(pwError[name])}</ErrorLine>}
     </div>
   );
 
@@ -210,29 +212,29 @@ export default function ForgotPassword() {
         <div className="fp-card">
           {step === 'email' && (
             <form onSubmit={verify} noValidate>
-              <h1>Forgot Password</h1>
-              <p className="fp-sub">Enter your registered email and we'll send you a verification code.</p>
+              <h1>{t('fp.title')}</h1>
+              <p className="fp-sub">{t('fp.sub')}</p>
 
               <div className="fp-field">
-                <label htmlFor="fp-email">Registered email <span className="fp-req">*</span></label>
+                <label htmlFor="fp-email">{t('fp.registeredEmail')} <span className="fp-req">*</span></label>
                 <div className="fp-wrap">
                   <input
                     id="fp-email"
                     className={`fp-input ${emailError ? 'error' : ''}`}
                     type="email"
-                    placeholder="e.g. juan@gmail.com"
+                    placeholder={t('login.emailPlaceholder')}
                     value={email}
                     disabled={sent}
                     onChange={(e) => { setEmail(e.target.value); setEmailError(''); }}
                   />
                   {sent && <span className="fp-icon"><Icon name="lock" size={16} /></span>}
                 </div>
-                {emailError && <ErrorLine>{emailError}</ErrorLine>}
-                <p className="fp-hint">If this is a registered email, we will send you a verification code.</p>
+                {emailError && <ErrorLine>{t(emailError)}</ErrorLine>}
+                <p className="fp-hint">{t('fp.emailHint')}</p>
               </div>
 
               <div className="fp-field">
-                <label htmlFor="fp-code">Verification Code <span className="fp-req">*</span></label>
+                <label htmlFor="fp-code">{t('fp.code')} <span className="fp-req">*</span></label>
                 <div className="fp-row">
                   <div className="fp-wrap">
                     <input
@@ -241,43 +243,43 @@ export default function ForgotPassword() {
                       inputMode="numeric"
                       maxLength={6}
                       autoComplete="one-time-code"
-                      placeholder="Enter the code from your email"
+                      placeholder={t('fp.codePlaceholder')}
                       value={code}
                       disabled={!sent}
                       onChange={(e) => { setCode(e.target.value.replace(/\D/g, '')); setCodeError(''); }}
                     />
                   </div>
                   <button type="button" className="fp-btn small" onClick={sendCode} disabled={cooldown > 0 || !email.trim()}>
-                    {cooldown > 0 ? `Resend (${cooldown}s)` : sent ? 'Resend Code' : 'Send Code'}
+                    {cooldown > 0 ? t('fp.resendIn', { s: cooldown }) : sent ? t('fp.resendCode') : t('fp.sendCode')}
                   </button>
                 </div>
-                {codeError && <ErrorLine>{codeError}</ErrorLine>}
+                {codeError && <ErrorLine>{t(codeError)}</ErrorLine>}
               </div>
 
               {sent && !codeError && (
-                <div className="fp-ok">✓ Verification code sent. Check your email inbox.</div>
+                <div className="fp-ok">{t('fp.sent')}</div>
               )}
               {sent && SHOW_DEMO_CODE && issued && (
-                <div className="fp-demo">Demo only (no email server yet): your code is <strong>{issued.code}</strong></div>
+                <div className="fp-demo">{t('fp.demo')} <strong>{issued.code}</strong></div>
               )}
 
-              <button type="submit" className="fp-btn" disabled={!sent}>Verify Code</button>
+              <button type="submit" className="fp-btn" disabled={!sent}>{t('fp.verify')}</button>
               {sent && (
-                <button type="button" className="fp-link" onClick={useAnotherEmail}>Use a different email</button>
+                <button type="button" className="fp-link" onClick={useAnotherEmail}>{t('fp.differentEmail')}</button>
               )}
-              <button type="button" className="fp-link" onClick={() => navigate('/')}>Back to Login</button>
+              <button type="button" className="fp-link" onClick={() => navigate('/')}>{t('fp.backToLogin')}</button>
             </form>
           )}
 
           {step === 'password' && (
             <form onSubmit={resetPassword} noValidate>
-              <h1>Create New Password</h1>
-              <p className="fp-sub">Choose a new password for {email.trim()}.</p>
-              {passwordField('pw', 'New Password', pw, setPw, 'Enter new password')}
-              {passwordField('confirm', 'Confirm New Password', confirm, setConfirm, 'Confirm new password')}
-              <p className="fp-hint" style={{ margin: '-4px 0 16px' }}>Password must be at least 8 characters long.</p>
-              <button type="submit" className="fp-btn">Reset Password</button>
-              <button type="button" className="fp-link" onClick={() => navigate('/')}>Back to Login</button>
+              <h1>{t('fp.createNew')}</h1>
+              <p className="fp-sub">{t('fp.chooseNew', { email: email.trim() })}</p>
+              {passwordField('pw', t('fp.newPassword'), pw, setPw, t('fp.newPlaceholder'))}
+              {passwordField('confirm', t('fp.confirmNew'), confirm, setConfirm, t('fp.confirmPlaceholder'))}
+              <p className="fp-hint" style={{ margin: '-4px 0 16px' }}>{t('fp.pwHint')}</p>
+              <button type="submit" className="fp-btn">{t('fp.reset')}</button>
+              <button type="button" className="fp-link" onClick={() => navigate('/')}>{t('fp.backToLogin')}</button>
             </form>
           )}
 
@@ -286,9 +288,9 @@ export default function ForgotPassword() {
               <div className="fp-check">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
               </div>
-              <h1>Password Reset</h1>
-              <p className="fp-sub">Your password has been updated.<br />You can now log in with your new password.</p>
-              <button type="button" className="fp-btn" onClick={() => navigate('/')}>Back to Login</button>
+              <h1>{t('fp.doneTitle')}</h1>
+              <p className="fp-sub">{t('fp.doneLine1')}<br />{t('fp.doneLine2')}</p>
+              <button type="button" className="fp-btn" onClick={() => navigate('/')}>{t('fp.backToLogin')}</button>
             </div>
           )}
         </div>
@@ -297,18 +299,18 @@ export default function ForgotPassword() {
       {showHelp && (
         <Modal onClose={() => setShowHelp(false)}>
           <div className="modal-head">
-            <h3>Help</h3>
-            <button className="modal-close" onClick={() => setShowHelp(false)} aria-label="Close">
+            <h3>{t('common.help')}</h3>
+            <button className="modal-close" onClick={() => setShowHelp(false)} aria-label={t('common.close')}>
               <Icon name="x" size={18} />
             </button>
           </div>
-          <p className="modal-sub">Quick guide to using IMS.</p>
+          <p className="modal-sub">{t('login.helpSub')}</p>
           <div className="help-row">
             <Icon name="user" size={16} />
-            <div><strong>Reset your password</strong>Enter your registered email, get a verification code, then create a new password.</div>
+            <div><strong>{t('fp.helpTitle')}</strong>{t('fp.helpText')}</div>
           </div>
           <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={() => setShowHelp(false)}>
-            Got it
+            {t('login.gotIt')}
           </button>
         </Modal>
       )}

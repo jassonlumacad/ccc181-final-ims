@@ -1,21 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getAppointments, saveAppointments, toTime, LOCATION } from '../data/appointmentStore';
+import { useLanguage } from '../i18n/LanguageContext';
+import { tStatus, tPurpose, tDate } from '../i18n/helpers';
 
+/* Tab values stay in English because they are compared with the saved status.
+   The text on the tab is translated. */
 const TABS = ['All', 'Pending', 'Confirmed', 'Completed', 'Cancelled', 'No-Show'];
 const PAGE_SIZE = 6;
 
 // Only these two can be cancelled (same as your Figma cards)
 const canCancel = (a) => ['pending', 'confirmed'].includes(a.status.toLowerCase());
-
-// Note shown at the bottom of the View modal, per status
-const NOTES = {
-  pending: 'Waiting for confirmation from the infirmary.',
-  confirmed: 'Your appointment is confirmed. Please arrive 10 minutes early.',
-  completed: 'This visit has been completed. Related documents appear under Medical Documents.',
-  cancelled: 'This appointment was cancelled.',
-  'no-show': 'You did not attend this appointment. Book a new appointment if you still need a visit.',
-};
 
 /* Desktop-only styles live here. Phone + tablet keep the card layout. */
 const styles = (
@@ -81,7 +76,9 @@ const styles = (
 );
 
 function StatusBadge({ status }) {
-  return <span className={`badge badge-${status.toLowerCase()}`}>{status}</span>;
+  const { t } = useLanguage();
+  // The CSS class keeps the English status, so the colours do not change
+  return <span className={`badge badge-${status.toLowerCase()}`}>{tStatus(t, status)}</span>;
 }
 
 // Dark background + white box. Click outside or press Esc to close.
@@ -102,20 +99,21 @@ function Overlay({ onClose, children }) {
 }
 
 function DetailsModal({ appt, onClose, onCancel, onBook }) {
+  const { t, lang } = useLanguage();
   const status = appt.status.toLowerCase();
   const rows = [
-    ['Reference no.', appt.ref],
-    ['Purpose', appt.purpose],
-    ['Date', appt.date],
-    ['Time', appt.time],
-    ['Location', appt.location || LOCATION],
+    [t('hist.ref'), appt.ref],
+    [t('hist.purpose'), tPurpose(t, appt.purpose)],
+    [t('hist.date'), tDate(lang, appt.date)],
+    [t('hist.time'), appt.time],
+    [t('hist.location'), appt.location || LOCATION],
   ];
 
   return (
     <Overlay onClose={onClose}>
       <div className="hist-modal-head">
-        <h3>Appointment Details</h3>
-        <button className="hist-x" onClick={onClose} aria-label="Close">×</button>
+        <h3>{t('hist.details')}</h3>
+        <button className="hist-x" onClick={onClose} aria-label={t('common.close')}>×</button>
       </div>
 
       <StatusBadge status={appt.status} />
@@ -129,15 +127,15 @@ function DetailsModal({ appt, onClose, onCancel, onBook }) {
         ))}
       </div>
 
-      <p className="muted-small">{NOTES[status]}</p>
+      <p className="muted-small">{t(`hist.note.${status}`)}</p>
 
       <div className="hist-actions">
         {/* Pending + Confirmed: Close (outline) and Cancel Appointment */}
         {canCancel(appt) && (
           <>
-            <button className="btn btn-outline hist-block" onClick={onClose}>Close</button>
+            <button className="btn btn-outline hist-block" onClick={onClose}>{t('common.close')}</button>
             <button className="btn btn-outline hist-danger hist-block" onClick={onCancel}>
-              Cancel Appointment
+              {t('hist.cancelAppt')}
             </button>
           </>
         )}
@@ -145,14 +143,14 @@ function DetailsModal({ appt, onClose, onCancel, onBook }) {
         {/* No-Show: Close (outline) and Book Appointment */}
         {status === 'no-show' && (
           <>
-            <button className="btn btn-outline hist-block" onClick={onClose}>Close</button>
-            <button className="btn btn-primary hist-block" onClick={onBook}>Book Appointment</button>
+            <button className="btn btn-outline hist-block" onClick={onClose}>{t('common.close')}</button>
+            <button className="btn btn-primary hist-block" onClick={onBook}>{t('hist.bookAppt')}</button>
           </>
         )}
 
         {/* Completed + Cancelled: just a solid Close button */}
         {(status === 'completed' || status === 'cancelled') && (
-          <button className="btn btn-primary hist-block" onClick={onClose}>Close</button>
+          <button className="btn btn-primary hist-block" onClick={onClose}>{t('common.close')}</button>
         )}
       </div>
     </Overlay>
@@ -160,26 +158,28 @@ function DetailsModal({ appt, onClose, onCancel, onBook }) {
 }
 
 function CancelModal({ appt, onKeep, onConfirm }) {
+  const { t, lang } = useLanguage();
   return (
     <Overlay onClose={onKeep}>
-      <h3 className="hist-center">Cancel Appointment?</h3>
-      <p className="muted-small hist-center">This action cannot be undone.</p>
+      <h3 className="hist-center">{t('hist.cancelTitle')}</h3>
+      <p className="muted-small hist-center">{t('hist.cancelWarn')}</p>
 
       <div className="hist-summary">
-        <strong>{appt.ref} | {appt.purpose}</strong>
-        <span>{appt.date} at {appt.time}</span>
-        <span>Status: {appt.status}</span>
+        <strong>{appt.ref} | {tPurpose(t, appt.purpose)}</strong>
+        <span>{tDate(lang, appt.date)} · {appt.time}</span>
+        <span>{t('hist.statusLine', { status: tStatus(t, appt.status) })}</span>
       </div>
 
       <div className="hist-actions">
-        <button className="btn btn-outline hist-block" onClick={onKeep}>Keep Appointment</button>
-        <button className="btn btn-primary hist-block" onClick={onConfirm}>Yes, Cancel</button>
+        <button className="btn btn-outline hist-block" onClick={onKeep}>{t('hist.keep')}</button>
+        <button className="btn btn-primary hist-block" onClick={onConfirm}>{t('hist.yesCancel')}</button>
       </div>
     </Overlay>
   );
 }
 
 export default function PatientHistory() {
+  const { t, lang } = useLanguage();
   const navigate = useNavigate();
 
   const [appointments, setAppointments] = useState(() => getAppointments());
@@ -188,13 +188,13 @@ export default function PatientHistory() {
   const [page, setPage] = useState(1); // desktop table page
   const [selected, setSelected] = useState(null); // appointment shown in View modal
   const [toCancel, setToCancel] = useState(null); // appointment in Cancel confirmation
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState(''); // a translation key
 
   // Hide the green message after 3.5 seconds
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(''), 3500);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setToast(''), 3500);
+    return () => clearTimeout(timer);
   }, [toast]);
 
   const inTab = appointments.filter(
@@ -202,7 +202,8 @@ export default function PatientHistory() {
   );
   const q = search.trim().toLowerCase();
   const list = inTab
-    .filter((a) => !q || [a.purpose, a.date, a.ref].some((f) => String(f).toLowerCase().includes(q)))
+    .filter((a) => !q || [a.purpose, tPurpose(t, a.purpose), a.date, tDate(lang, a.date), a.ref]
+      .some((f) => String(f).toLowerCase().includes(q)))
     .sort((a, b) => toTime(b) - toTime(a));
 
   // Desktop table paging
@@ -217,7 +218,7 @@ export default function PatientHistory() {
     );
     setAppointments(updated);
     saveAppointments(updated); // saved, so the dashboard updates too
-    setToast('Appointment cancelled successfully.');
+    setToast('hist.toastCancelled');
     setSelected(null);
     setToCancel(null);
   }
@@ -228,26 +229,25 @@ export default function PatientHistory() {
     setPage(1);
   }
 
+  const tabLabel = (name) => (name === 'All' ? t('hist.tabAll') : tStatus(t, name));
+
   // Screen: no appointments at all
   if (appointments.length === 0) {
     return (
       <>
         {styles}
         <div className="page hist-page">
-          <h2>Appointment History</h2>
-          <p className="hist-sub">View, track and cancel your appointments</p>
+          <h2>{t('hist.title')}</h2>
+          <p className="hist-sub">{t('hist.sub')}</p>
           <div className="empty hist-empty">
             <div className="empty-icon">🔍</div>
-            <strong>No appointments yet</strong>
-            <p className="muted-small">
-              You haven't booked any appointments yet. Your appointment history will appear here once
-              you book your first appointment.
-            </p>
+            <strong>{t('hist.emptyTitle')}</strong>
+            <p className="muted-small">{t('hist.emptyText')}</p>
             <button className="btn btn-primary hist-block" onClick={() => navigate('/patient/book')}>
-              Book Appointment Now
+              {t('hist.bookNow')}
             </button>
             <button className="btn btn-outline hist-block" onClick={() => navigate('/patient/dashboard')}>
-              Back to Dashboard
+              {t('hist.backDash')}
             </button>
           </div>
         </div>
@@ -259,13 +259,13 @@ export default function PatientHistory() {
     <>
       {styles}
       <div className="page hist-page">
-        <h2>Appointment History</h2>
-        <p className="hist-sub">View, track and cancel your appointments</p>
+        <h2>{t('hist.title')}</h2>
+        <p className="hist-sub">{t('hist.sub')}</p>
 
         <input
           className="search"
           type="search"
-          placeholder="Search purpose or date"
+          placeholder={t('hist.search')}
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
@@ -274,31 +274,29 @@ export default function PatientHistory() {
         />
 
         <div className="tabs">
-          {TABS.map((t) => (
+          {TABS.map((name) => (
             <button
-              key={t}
-              className={tab === t ? 'tab active' : 'tab'}
+              key={name}
+              className={tab === name ? 'tab active' : 'tab'}
               onClick={() => {
-                setTab(t);
+                setTab(name);
                 setPage(1);
               }}
             >
-              {t}
+              {tabLabel(name)}
             </button>
           ))}
         </div>
 
-        {toast && <div className="hist-toast" role="status">✓ {toast}</div>}
+        {toast && <div className="hist-toast" role="status">✓ {t(toast)}</div>}
 
         {list.length === 0 ? (
           // Screen: search or tab has no match
           <div className="empty hist-empty">
             <div className="empty-icon">🔍</div>
-            <strong>No appointments found</strong>
-            <p className="muted-small">
-              No appointments match your search. Try checking your spelling or using a different keyword.
-            </p>
-            <button className="btn btn-primary hist-block" onClick={clearSearch}>Clear Search</button>
+            <strong>{t('hist.noneTitle')}</strong>
+            <p className="muted-small">{t('hist.noneText')}</p>
+            <button className="btn btn-primary hist-block" onClick={clearSearch}>{t('hist.clearSearch')}</button>
           </div>
         ) : (
           <>
@@ -310,20 +308,20 @@ export default function PatientHistory() {
                     <span className="muted-small">{a.ref}</span>
                     <StatusBadge status={a.status} />
                   </div>
-                  <strong>{a.purpose}</strong>
-                  <div className="muted-small">{a.date} | {a.time}</div>
+                  <strong>{tPurpose(t, a.purpose)}</strong>
+                  <div className="muted-small">{tDate(lang, a.date)} | {a.time}</div>
 
                   <div className="btn-pair">
-                    <button className="btn btn-outline" onClick={() => setSelected(a)}>View</button>
+                    <button className="btn btn-outline" onClick={() => setSelected(a)}>{t('hist.view')}</button>
                     {canCancel(a) && (
-                      <button className="btn btn-outline" onClick={() => setToCancel(a)}>Cancel</button>
+                      <button className="btn btn-outline" onClick={() => setToCancel(a)}>{t('hist.cancel')}</button>
                     )}
                   </div>
                 </div>
               ))}
 
               {tab !== 'All' && (
-                <p className="muted-small">Showing {list.length} of {inTab.length}</p>
+                <p className="muted-small">{t('hist.showingCards', { n: list.length, total: inTab.length })}</p>
               )}
             </div>
 
@@ -332,24 +330,24 @@ export default function PatientHistory() {
               <table className="hist-table">
                 <thead>
                   <tr>
-                    <th>Reference</th>
-                    <th>Purpose</th>
-                    <th>Date</th>
-                    <th>Time</th>
-                    <th>Status</th>
-                    <th>Actions</th>
+                    <th>{t('hist.colRef')}</th>
+                    <th>{t('hist.colPurpose')}</th>
+                    <th>{t('hist.colDate')}</th>
+                    <th>{t('hist.colTime')}</th>
+                    <th>{t('hist.colStatus')}</th>
+                    <th>{t('hist.colActions')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {pageRows.map((a) => (
                     <tr key={a.id}>
                       <td>{a.ref}</td>
-                      <td>{a.purpose}</td>
-                      <td>{a.date}</td>
+                      <td>{tPurpose(t, a.purpose)}</td>
+                      <td>{tDate(lang, a.date)}</td>
                       <td>{a.time}</td>
                       <td><StatusBadge status={a.status} /></td>
                       <td>
-                        <button className="btn btn-outline" onClick={() => setSelected(a)}>View</button>
+                        <button className="btn btn-outline" onClick={() => setSelected(a)}>{t('hist.view')}</button>
                       </td>
                     </tr>
                   ))}
@@ -359,11 +357,11 @@ export default function PatientHistory() {
 
             <div className="hist-footer">
               <span>
-                Showing {startIdx + 1} to {startIdx + pageRows.length} of {list.length}
+                {t('hist.showingRange', { from: startIdx + 1, to: startIdx + pageRows.length, total: list.length })}
               </span>
               {pages > 1 && (
                 <div className="hist-pager">
-                  <button disabled={curPage === 1} onClick={() => setPage(curPage - 1)}>Prev</button>
+                  <button disabled={curPage === 1} onClick={() => setPage(curPage - 1)}>{t('hist.prev')}</button>
                   {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
                     <button
                       key={n}
@@ -373,7 +371,7 @@ export default function PatientHistory() {
                       {n}
                     </button>
                   ))}
-                  <button disabled={curPage === pages} onClick={() => setPage(curPage + 1)}>Next</button>
+                  <button disabled={curPage === pages} onClick={() => setPage(curPage + 1)}>{t('hist.next')}</button>
                 </div>
               )}
             </div>

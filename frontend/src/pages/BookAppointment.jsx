@@ -5,7 +5,11 @@ import {
   TIME_SLOTS, LOCATION, getAppointments, saveAppointments,
   formatDate, takenSlots, nextRef, toTime,
 } from '../data/appointmentStore';
+import { useLanguage } from '../i18n/LanguageContext';
+import { localeOf, tStatus, tPurpose, tDate } from '../i18n/helpers';
 
+/* These values are what gets SAVED, so they stay in English.
+   The text shown on screen is translated (see "purpose.*" and "service.*"). */
 const purposes = [
   'Dental Service',
   'Medical Consultation',
@@ -19,12 +23,6 @@ const DENTAL_SERVICES = [
   'Mild Oral Prophylaxis',
   'Simple Oral Restoration (Dental Filling)',
 ];
-// Dental Service has a side menu; the others are picked directly
-const purposeOptions = purposes.map((p) =>
-  p === 'Dental Service'
-    ? { value: p, label: p, subTitle: 'Dental service', children: DENTAL_SERVICES }
-    : { value: p, label: p }
-);
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -43,8 +41,8 @@ function toMinutes(t) {
   if (ap === 'AM' && h === 12) h = 0;
   return h * 60 + m;
 }
-function longDate(d) {
-  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+function longDate(d, locale) {
+  return d.toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 }
 function fmtSize(bytes) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -86,6 +84,7 @@ const PencilIcon = ({ size }) => (
 
 /* ---------- dropdown (matches the Figma list style) ---------- */
 function Select({ id, placeholder, options, value, onChange, error, header, emptyText, displayText, childValue }) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [sub, setSub] = useState(null); // the option whose side menu is open
   const ref = useRef(null);
@@ -130,7 +129,7 @@ function Select({ id, placeholder, options, value, onChange, error, header, empt
               {header.sub && <small>{header.sub}</small>}
             </div>
           )}
-          {options.length === 0 && <div className="ba-menu-empty">{emptyText || 'No options available'}</div>}
+          {options.length === 0 && <div className="ba-menu-empty">{emptyText || t('book.noOptions')}</div>}
           {options.map((o) =>
             o.children ? (
               <div key={o.value} className="ba-subwrap">
@@ -161,7 +160,7 @@ function Select({ id, placeholder, options, value, onChange, error, header, empt
                           setSub(null);
                         }}
                       >
-                        {c}
+                        {o.childLabel ? o.childLabel(c) : c}
                       </button>
                     ))}
                   </div>
@@ -193,12 +192,14 @@ function Select({ id, placeholder, options, value, onChange, error, header, empt
 
 /* ---------- "Select date & time" pop-up ---------- */
 function DateTimeSheet({ initial, onConfirm, onClose }) {
+  const { t, lang } = useLanguage();
+  const locale = localeOf(lang);
   const today = startOfDay(new Date());
   const startDate = initial?.date || today;
   const [view, setView] = useState(new Date(startDate.getFullYear(), startDate.getMonth(), 1));
   const [selDate, setSelDate] = useState(initial?.date || null);
   const [selTime, setSelTime] = useState(initial?.time || '');
-  const [err, setErr] = useState('');
+  const [err, setErr] = useState(''); // a translation key
 
   useEffect(() => {
     function onKey(e) {
@@ -224,45 +225,45 @@ function DateTimeSheet({ initial, onConfirm, onClose }) {
   const taken = selDate ? takenSlots(formatDate(selDate)) : [];
   const now = new Date();
   const nowMin = now.getHours() * 60 + now.getMinutes();
-  const isUnavailable = (t) =>
-    taken.includes(t) || (selDate && sameDay(selDate, today) && toMinutes(t) <= nowMin);
+  const isUnavailable = (slotText) =>
+    taken.includes(slotText) || (selDate && sameDay(selDate, today) && toMinutes(slotText) <= nowMin);
 
   function pickDate(d) {
     setSelDate(d);
     setSelTime('');
     setErr('');
   }
-  function pickTime(t) {
+  function pickTime(slotText) {
     if (!selDate) {
-      setErr('Please select a date first.');
+      setErr('book.errSelectDateFirst');
       return;
     }
-    setSelTime(t);
+    setSelTime(slotText);
     setErr('');
   }
   function confirm() {
-    if (!selDate) return setErr('Please select a date.');
-    if (!selTime) return setErr('Please select an available time slot.');
+    if (!selDate) return setErr('book.errSelectDate');
+    if (!selTime) return setErr('book.errSelectTime');
     return onConfirm(selDate, selTime);
   }
 
   return (
     <div className="ba-backdrop" onClick={onClose}>
-      <div className="ba-sheet" role="dialog" aria-modal="true" aria-label="Select date and time" onClick={(e) => e.stopPropagation()}>
+      <div className="ba-sheet" role="dialog" aria-modal="true" aria-label={t('book.sheetTitle')} onClick={(e) => e.stopPropagation()}>
         <div className="ba-handle" />
         <div className="ba-sheet-head">
-          <h3 className="ba-sheet-title">Select date &amp; time</h3>
-          <button type="button" className="ba-x" onClick={onClose} aria-label="Close">×</button>
+          <h3 className="ba-sheet-title">{t('book.sheetTitle')}</h3>
+          <button type="button" className="ba-x" onClick={onClose} aria-label={t('common.close')}>×</button>
         </div>
 
         <div className="ba-month">
-          <button type="button" disabled={!canPrev} onClick={() => setView(new Date(y, m - 1, 1))} aria-label="Previous month">‹</button>
-          <strong>{view.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</strong>
-          <button type="button" disabled={!canNext} onClick={() => setView(new Date(y, m + 1, 1))} aria-label="Next month">›</button>
+          <button type="button" disabled={!canPrev} onClick={() => setView(new Date(y, m - 1, 1))} aria-label={t('book.prevMonth')}>‹</button>
+          <strong>{view.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</strong>
+          <button type="button" disabled={!canNext} onClick={() => setView(new Date(y, m + 1, 1))} aria-label={t('book.nextMonth')}>›</button>
         </div>
 
         <div className="ba-grid">
-          {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((w, i) => (
+          {t('book.weekdays').split(',').map((w, i) => (
             <div key={i} className="ba-wd">{w}</div>
           ))}
           {cells.map((d, i) =>
@@ -282,31 +283,31 @@ function DateTimeSheet({ initial, onConfirm, onClose }) {
           )}
         </div>
 
-        <h4 className="ba-sub">Select Time</h4>
+        <h4 className="ba-sub">{t('book.selectTime')}</h4>
         <div className="ba-times">
-          {TIME_SLOTS.map((t) => (
+          {TIME_SLOTS.map((slotText) => (
             <button
-              key={t}
+              key={slotText}
               type="button"
-              disabled={isUnavailable(t)}
-              className={`ba-time ${selTime === t ? 'sel' : ''}`}
-              onClick={() => pickTime(t)}
+              disabled={isUnavailable(slotText)}
+              className={`ba-time ${selTime === slotText ? 'sel' : ''}`}
+              onClick={() => pickTime(slotText)}
             >
-              {t}
+              {slotText}
             </button>
           ))}
         </div>
 
-        {err && <div className="ba-err">{err}</div>}
+        {err && <div className="ba-err">{t(err)}</div>}
 
         <div className="ba-legend">
-          <span><i className="dot sel" /> Selected</span>
-          <span><i className="dot av" /> Available</span>
-          <span><i className="dot full" /> Full</span>
+          <span><i className="dot sel" /> {t('book.legendSelected')}</span>
+          <span><i className="dot av" /> {t('book.legendAvailable')}</span>
+          <span><i className="dot full" /> {t('book.legendFull')}</span>
         </div>
 
         <button type="button" className="ba-btn ba-btn-primary ba-mt" onClick={confirm}>
-          Confirm Date &amp; Time
+          {t('book.confirmDateTime')}
         </button>
       </div>
     </div>
@@ -315,6 +316,8 @@ function DateTimeSheet({ initial, onConfirm, onClose }) {
 
 /* ---------- Page ---------- */
 export default function BookAppointment() {
+  const { t, lang } = useLanguage();
+  const locale = localeOf(lang);
   const navigate = useNavigate();
   const [purpose, setPurpose] = useState('');
   const [dentalService, setDentalService] = useState('');
@@ -323,23 +326,37 @@ export default function BookAppointment() {
   const [notes, setNotes] = useState('');
   const [slot, setSlot] = useState(null);
   const [file, setFile] = useState(null);
-  const [uploadErr, setUploadErr] = useState('');
-  const [errors, setErrors] = useState({});
-  const [banner, setBanner] = useState('');
+  const [uploadErr, setUploadErr] = useState(''); // a translation key
+  const [errors, setErrors] = useState({}); // values are translation keys
+  const [banner, setBanner] = useState(''); // a translation key
   const [showSheet, setShowSheet] = useState(false);
   const [booked, setBooked] = useState(null);
   const fileRef = useRef(null);
   const doneBtnRef = useRef(null);
 
-  // Completed visits for the "Previous Visit" dropdown, newest first
+  // Dental Service has a side menu; the others are picked directly
+  const purposeOptions = purposes.map((p) =>
+    p === 'Dental Service'
+      ? {
+          value: p,
+          label: t(`purpose.${p}`),
+          subTitle: t('book.dentalSub'),
+          children: DENTAL_SERVICES,
+          childLabel: (c) => t(`service.${c}`),
+        }
+      : { value: p, label: t(`purpose.${p}`) }
+  );
+
+  // Completed visits for the "Previous Visit" dropdown, newest first.
+  // The value stays in English (it is saved); the text shown is translated.
   const completedVisits = getAppointments()
     .filter((a) => String(a.status).toLowerCase() === 'completed')
     .sort((a, b) => toTime(b) - toTime(a))
     .map((a) => ({
       value: `${a.date} - ${a.purpose}`,
-      label: a.date,
-      sub: a.purpose,
-      display: `${a.date} - ${a.purpose}`,
+      label: tDate(lang, a.date),
+      sub: tPurpose(t, a.purpose),
+      display: `${tDate(lang, a.date)} - ${tPurpose(t, a.purpose)}`,
     }));
 
   useEffect(() => {
@@ -351,11 +368,11 @@ export default function BookAppointment() {
     e.target.value = '';
     if (!f) return;
     if (!ALLOWED_TYPES.includes(f.type)) {
-      setUploadErr('Only PDF, JPG or PNG files are allowed.');
+      setUploadErr('book.errFileType');
       return;
     }
     if (f.size > MAX_FILE_BYTES) {
-      setUploadErr('That file is larger than 5 MB. Please choose a smaller one.');
+      setUploadErr('book.errFileSize');
       return;
     }
     setUploadErr('');
@@ -364,22 +381,22 @@ export default function BookAppointment() {
 
   function handleConfirmBooking() {
     const e = {};
-    if (!purpose) e.purpose = 'Please select a purpose of visit.';
-    if (purpose === 'Other' && !specifyPurpose.trim()) e.specify = 'Please specify the purpose.';
-    if (purpose === 'Follow-up Check-up' && !previousVisit) e.previous = 'Please select a previous visit.';
-    if (!slot) e.slot = 'Please select an appointment date and time.';
+    if (!purpose) e.purpose = 'book.errPurpose';
+    if (purpose === 'Other' && !specifyPurpose.trim()) e.specify = 'book.errSpecify';
+    if (purpose === 'Follow-up Check-up' && !previousVisit) e.previous = 'book.errPrevious';
+    if (!slot) e.slot = 'book.errSlot';
 
     if (Object.keys(e).length > 0) {
       setErrors(e);
-      setBanner('Please complete the required fields.');
+      setBanner('book.bannerRequired');
       scrollToTop();
       return;
     }
 
     const dateStr = formatDate(slot.date);
     if (takenSlots(dateStr).includes(slot.time)) {
-      setErrors({ slot: 'Please pick another schedule.' });
-      setBanner('The selected schedule is no longer available. Please choose another schedule.');
+      setErrors({ slot: 'book.errPickAnother' });
+      setBanner('book.bannerTaken');
       scrollToTop();
       return;
     }
@@ -405,7 +422,8 @@ export default function BookAppointment() {
     };
     saveAppointments([appt, ...list]);
     setBanner('');
-    setBooked({ ...appt, dateLabel: longDate(slot.date) });
+    // keep the real date so the pop-up can show it in whichever language is selected
+    setBooked({ ...appt, dateObj: slot.date });
   }
 
   const styles = (
@@ -655,10 +673,10 @@ export default function BookAppointment() {
       {styles}
 
       <div className="page page-wide ba-page">
-        <h1 className="ba-title">Book Appointment</h1>
-        <p className="ba-sub-text">Choose a purpose, date, and time</p>
+        <h1 className="ba-title">{t('book.title')}</h1>
+        <p className="ba-sub-text">{t('book.subtitle')}</p>
 
-        {banner && <div className="ba-alert" role="alert">{banner}</div>}
+        {banner && <div className="ba-alert" role="alert">{t(banner)}</div>}
 
         <div className="ba-layout">
           {/* ===== Left column ===== */}
@@ -668,14 +686,18 @@ export default function BookAppointment() {
               <div className="ba-field">
                 <label className="ba-label" htmlFor="ba-purpose">
                   <Icon name="heartPulse" size={16} />
-                  Purpose of Visit <span className="req">*</span>
+                  {t('book.purposeLabel')} <span className="req">*</span>
                 </label>
                 <Select
                   id="ba-purpose"
-                  placeholder="Select purpose"
+                  placeholder={t('book.purposePlaceholder')}
                   options={purposeOptions}
                   value={purpose}
-                  displayText={purpose === 'Dental Service' ? `Dental Service - ${dentalService}` : ''}
+                  displayText={
+                    purpose === 'Dental Service'
+                      ? `${t('purpose.Dental Service')} - ${t(`service.${dentalService}`)}`
+                      : ''
+                  }
                   childValue={dentalService}
                   onChange={(v, child) => {
                     setPurpose(v);
@@ -686,29 +708,29 @@ export default function BookAppointment() {
                   }}
                   error={errors.purpose}
                 />
-                {errors.purpose && <div className="ba-err">{errors.purpose}</div>}
+                {errors.purpose && <div className="ba-err">{t(errors.purpose)}</div>}
               </div>
 
               {purpose === 'Follow-up Check-up' && (
                 <div className="ba-field">
                   <label className="ba-label" htmlFor="ba-previous">
                     <PencilIcon size={16} />
-                    Previous Visit <span className="req">*</span>
+                    {t('book.previousLabel')} <span className="req">*</span>
                   </label>
                   <Select
                     id="ba-previous"
-                    placeholder="Select Previous Visit"
+                    placeholder={t('book.previousPlaceholder')}
                     options={completedVisits}
                     value={previousVisit}
-                    header={{ title: 'Select Previous Visit', sub: 'Completed consultations only' }}
-                    emptyText="No completed visits found"
+                    header={{ title: t('book.previousHeader'), sub: t('book.previousHeaderSub') }}
+                    emptyText={t('book.noCompleted')}
                     onChange={(v) => {
                       setPreviousVisit(v);
                       setErrors((x) => ({ ...x, previous: '' }));
                     }}
                     error={errors.previous}
                   />
-                  {errors.previous && <div className="ba-err">{errors.previous}</div>}
+                  {errors.previous && <div className="ba-err">{t(errors.previous)}</div>}
                 </div>
               )}
 
@@ -716,19 +738,19 @@ export default function BookAppointment() {
                 <div className="ba-field">
                   <label className="ba-label" htmlFor="ba-specify">
                     <PencilIcon size={16} />
-                    Specify purpose <span className="req">*</span>
+                    {t('book.specifyLabel')} <span className="req">*</span>
                   </label>
                   <input
                     id="ba-specify"
                     className={`ba-input ${errors.specify ? 'error' : ''}`}
-                    placeholder="e.g. Request for vaccination"
+                    placeholder={t('book.specifyPlaceholder')}
                     value={specifyPurpose}
                     onChange={(e) => {
                       setSpecifyPurpose(e.target.value);
                       setErrors((x) => ({ ...x, specify: '' }));
                     }}
                   />
-                  {errors.specify && <div className="ba-err">{errors.specify}</div>}
+                  {errors.specify && <div className="ba-err">{t(errors.specify)}</div>}
                 </div>
               )}
             </section>
@@ -737,7 +759,7 @@ export default function BookAppointment() {
             <section className="ba-box">
               <label className="ba-label" htmlFor="ba-date">
                 <Icon name="calendar" size={16} />
-                Date &amp; Time <span className="req">*</span>
+                {t('book.dateTimeLabel')} <span className="req">*</span>
               </label>
               <button
                 id="ba-date"
@@ -745,23 +767,27 @@ export default function BookAppointment() {
                 className={`ba-input ba-datebtn ${errors.slot ? 'error' : ''} ${slot ? '' : 'placeholder'}`}
                 onClick={() => setShowSheet(true)}
               >
-                <span>{slot ? `${longDate(slot.date)} at ${slot.time}` : 'Select date and time'}</span>
+                <span>
+                  {slot
+                    ? t('book.dateAt', { date: longDate(slot.date, locale), time: slot.time })
+                    : t('book.dateTimePlaceholder')}
+                </span>
                 <Icon name="calendar" size={16} />
               </button>
-              {errors.slot && <div className="ba-err">{errors.slot}</div>}
+              {errors.slot && <div className="ba-err">{t(errors.slot)}</div>}
             </section>
 
             {/* Reason for Visit / Symptoms */}
             <section className="ba-box">
               <label className="ba-label" htmlFor="ba-notes">
                 <FileIcon size={16} />
-                Reason for Visit / Symptoms <span className="opt">(Optional)</span>
+                {t('book.reasonLabel')} <span className="opt">{t('common.optional')}</span>
               </label>
               <div className="ba-textwrap">
                 <textarea
                   id="ba-notes"
                   className="ba-input"
-                  placeholder="Briefly describe your concern..."
+                  placeholder={t('book.reasonPlaceholder')}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   maxLength={500}
@@ -776,7 +802,7 @@ export default function BookAppointment() {
             <section className="ba-box">
               <div className="ba-label">
                 <UploadIcon size={16} />
-                Upload Laboratory Results <span className="opt">(Optional)</span>
+                {t('book.uploadLabel')} <span className="opt">{t('common.optional')}</span>
               </div>
 
               <input
@@ -798,7 +824,7 @@ export default function BookAppointment() {
                     type="button"
                     className="ba-file-x"
                     onClick={() => setFile(null)}
-                    aria-label="Remove file"
+                    aria-label={t('book.removeFile')}
                   >
                     ×
                   </button>
@@ -806,25 +832,25 @@ export default function BookAppointment() {
               ) : (
                 <button type="button" className="ba-drop" onClick={() => fileRef.current?.click()}>
                   <span className="ba-drop-ic"><UploadIcon size={16} /></span>
-                  <strong>Click to upload a file</strong>
-                  PDF, JPG or PNG · up to 5 MB
+                  <strong>{t('book.uploadClick')}</strong>
+                  {t('book.uploadHint')}
                 </button>
               )}
-              {uploadErr && <div className="ba-err">{uploadErr}</div>}
+              {uploadErr && <div className="ba-err">{t(uploadErr)}</div>}
             </section>
 
             <div className="ba-note">
               <InfoIcon size={16} />
-              <span>Note: Please arrive at least 10 minutes before your scheduled appointment.</span>
+              <span>{t('book.arriveNote')}</span>
             </div>
 
             <div className="ba-actions">
               <button type="button" className="ba-btn ba-btn-primary" onClick={handleConfirmBooking}>
                 <Icon name="calendarCheck" size={16} />
-                Confirm Booking
+                {t('book.confirm')}
               </button>
               <button type="button" className="ba-btn ba-btn-outline" onClick={() => navigate('/patient/dashboard')}>
-                Cancel
+                {t('common.cancel')}
               </button>
             </div>
           </div>
@@ -849,18 +875,18 @@ export default function BookAppointment() {
         <div className="ba-overlay">
           <div className="ba-done" role="dialog" aria-modal="true" aria-labelledby="ba-done-title">
             <div className="ba-check"><CheckIcon size={28} /></div>
-            <h2 id="ba-done-title">Appointment Booked</h2>
-            <p className="ba-done-sub">Please wait for confirmation.</p>
+            <h2 id="ba-done-title">{t('book.doneTitle')}</h2>
+            <p className="ba-done-sub">{t('book.doneSub')}</p>
 
             <div className="ba-details">
-              <div className="ba-row"><span>Reference no.</span><strong>{booked.ref}</strong></div>
-              <div className="ba-row"><span>Purpose</span><strong>{booked.purpose}</strong></div>
-              <div className="ba-row"><span>Date</span><strong>{booked.dateLabel}</strong></div>
-              <div className="ba-row"><span>Time</span><strong>{booked.time}</strong></div>
-              <div className="ba-row"><span>Location</span><strong>{booked.location}</strong></div>
+              <div className="ba-row"><span>{t('book.rowRef')}</span><strong>{booked.ref}</strong></div>
+              <div className="ba-row"><span>{t('book.rowPurpose')}</span><strong>{tPurpose(t, booked.purpose)}</strong></div>
+              <div className="ba-row"><span>{t('book.rowDate')}</span><strong>{longDate(booked.dateObj, locale)}</strong></div>
+              <div className="ba-row"><span>{t('book.rowTime')}</span><strong>{booked.time}</strong></div>
+              <div className="ba-row"><span>{t('book.rowLocation')}</span><strong>{booked.location}</strong></div>
               <div className="ba-row">
-                <span>Status</span>
-                <strong><span className="badge badge-pending">{booked.status}</span></strong>
+                <span>{t('book.rowStatus')}</span>
+                <strong><span className="badge badge-pending">{tStatus(t, booked.status)}</span></strong>
               </div>
             </div>
 
@@ -870,16 +896,16 @@ export default function BookAppointment() {
               className="ba-btn ba-btn-primary"
               onClick={() => navigate('/patient/history')}
             >
-              View My Appointments
+              {t('book.viewMine')}
             </button>
             <button
               type="button"
               className="ba-btn ba-btn-outline ba-gap"
               onClick={() => navigate('/patient/dashboard')}
             >
-              Back to Dashboard
+              {t('book.backDash')}
             </button>
-            <p className="ba-done-note">A confirmation email was sent to your email address.</p>
+            <p className="ba-done-note">{t('book.doneNote')}</p>
           </div>
         </div>
       )}

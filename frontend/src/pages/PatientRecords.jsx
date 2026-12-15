@@ -2,6 +2,8 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import logo from '../assets/logo.jpg';
 import { getAppointments, getConsultation, currentEmail, toTime, LOCATION } from '../data/appointmentStore';
 import { getDocuments } from '../data/documentsData';
+import { useLanguage } from '../i18n/LanguageContext';
+import { tStatus, tPurpose, tDate } from '../i18n/helpers';
 import '../patient-records.css';
 
 const BASE = '/patient/documents';
@@ -38,49 +40,51 @@ function Box({ title, children }) {
 }
 
 function BackTitle({ to, children }) {
+  const { t } = useLanguage();
   return (
     <h1 className="rec-title">
-      <Link to={to} aria-label="Back">‹</Link> {children}
+      <Link to={to} aria-label={t('rec.back')}>‹</Link> {children}
     </h1>
   );
 }
 
 export default function PatientRecords() {
+  const { t, lang } = useLanguage();
   const records = getRecords();
   // A certificate belongs to a visit when it was issued on the same day
   const certificates = getDocuments().filter((d) => /certificate/i.test(d.title));
 
   return (
     <div className="page rec-page">
-      <h1 className="rec-title">Medical Records</h1>
-      <p className="rec-sub">View your previous consultations and related medical documents.</p>
+      <h1 className="rec-title">{t('rec.title')}</h1>
+      <p className="rec-sub">{t('rec.sub')}</p>
 
       <div className="rec-head">
-        <h2>Consultation History</h2>
+        <h2>{t('rec.history')}</h2>
       </div>
 
       {records.length === 0 && (
-        <div className="rec-card">No consultations yet. Your records appear here after a visit.</div>
+        <div className="rec-card">{t('rec.none')}</div>
       )}
 
       {records.map(({ appt, c }) => (
         <article key={appt.id} className="rec-card rec-item">
           <div>
-            <h3>{appt.purpose} <span className={`badge badge-${appt.status.toLowerCase()}`}>{appt.status}</span></h3>
-            <p className="rec-muted">{appt.date}</p>
-            <p>Diagnosis: {show(c?.diagnosis)}</p>
+            <h3>{tPurpose(t, appt.purpose)} <span className={`badge badge-${appt.status.toLowerCase()}`}>{tStatus(t, appt.status)}</span></h3>
+            <p className="rec-muted">{tDate(lang, appt.date)}</p>
+            <p>{t('rec.diagnosisLine', { value: show(c?.diagnosis) })}</p>
           </div>
           <dl className="rec-files">
-            <dt>Consultation Form</dt>
-            <dd>{c ? 'Available' : 'Not yet'}</dd>
+            <dt>{t('rec.consultationForm')}</dt>
+            <dd>{c ? t('rec.available') : t('rec.notYet')}</dd>
             {certificates.some((d) => sameDay(d.issued, appt.date)) && (
               <>
-                <dt>Medical Certificate</dt>
-                <dd>Available</dd>
+                <dt>{t('rec.medCert')}</dt>
+                <dd>{t('rec.available')}</dd>
               </>
             )}
           </dl>
-          <Link className="rec-btn outline" to={`${BASE}/${appt.id}`}>View Details ›</Link>
+          <Link className="rec-btn outline" to={`${BASE}/${appt.id}`}>{t('rec.viewDetails')}</Link>
         </article>
       ))}
     </div>
@@ -88,6 +92,7 @@ export default function PatientRecords() {
 }
 
 export function RecordDetails() {
+  const { t, lang } = useLanguage();
   const { id } = useParams();
   const record = findRecord(id);
   if (!record) return <Navigate to={BASE} replace />;
@@ -95,42 +100,42 @@ export function RecordDetails() {
 
   return (
     <div className="page rec-page">
-      <BackTitle to={BASE}>Consultation Details</BackTitle>
+      <BackTitle to={BASE}>{t('rec.detailsTitle')}</BackTitle>
 
       <div className="rec-card rec-summary">
         <div>
-          <h3>{appt.purpose} <span className={`badge badge-${appt.status.toLowerCase()}`}>{appt.status}</span></h3>
-          <p className="rec-muted">{appt.date} · {appt.ref}</p>
+          <h3>{tPurpose(t, appt.purpose)} <span className={`badge badge-${appt.status.toLowerCase()}`}>{tStatus(t, appt.status)}</span></h3>
+          <p className="rec-muted">{tDate(lang, appt.date)} · {appt.ref}</p>
         </div>
-        {c && <Link className="rec-btn" to={`${BASE}/${appt.id}/form`}>View Full Consultation Form</Link>}
+        {c && <Link className="rec-btn" to={`${BASE}/${appt.id}/form`}>{t('rec.viewFull')}</Link>}
       </div>
 
       {!c ? (
-        <div className="rec-card">The infirmary has not saved the consultation form for this visit yet.</div>
+        <div className="rec-card">{t('rec.notSaved')}</div>
       ) : (
         <div className="rec-grid">
           <div>
-            <Box title="Chief Complaint & General Appearance">
-              <Info label="Chief Complaint" value={c.complaint} />
-              <Info label="General Appearance" value={c.general} />
+            <Box title={t('rec.boxComplaint')}>
+              <Info label={t('rec.f.chiefComplaint')} value={c.complaint} />
+              <Info label={t('rec.f.generalAppearance')} value={c.general} />
             </Box>
-            <Box title="Diagnosis & Treatment">
-              <Info label="Diagnosis" value={c.diagnosis} />
-              <Info label="Treatment" value={c.treatment} />
+            <Box title={t('rec.boxDiagnosis')}>
+              <Info label={t('rec.f.diagnosis')} value={c.diagnosis} />
+              <Info label={t('rec.f.treatment')} value={c.treatment} />
             </Box>
           </div>
           <div>
-            <Box title="Vital Signs">
+            <Box title={t('rec.boxVitals')}>
               <div className="rec-two">
-                <Info label="Height" value={c.height} />
-                <Info label="Temperature" value={c.temp} />
-                <Info label="Weight" value={c.weight} />
-                <Info label="Pulse Rate" value={c.pulse} />
-                <Info label="Blood Pressure" value={c.bp} />
-                <Info label="Respiratory Rate" value={c.resp} />
+                <Info label={t('rec.f.height')} value={c.height} />
+                <Info label={t('rec.f.temp')} value={c.temp} />
+                <Info label={t('rec.f.weight')} value={c.weight} />
+                <Info label={t('rec.f.pulse')} value={c.pulse} />
+                <Info label={t('rec.f.bp')} value={c.bp} />
+                <Info label={t('rec.f.resp')} value={c.resp} />
               </div>
             </Box>
-            <Box title="Remarks"><p>{show(c.remarks)}</p></Box>
+            <Box title={t('rec.boxRemarks')}><p>{show(c.remarks)}</p></Box>
           </div>
         </div>
       )}
@@ -138,18 +143,20 @@ export function RecordDetails() {
   );
 }
 
+/* [section title key, [[field label key, saved field name], ...]] */
 const SECTIONS = [
-  ['Patient Information', [['ID No.', 'idNo'], ['Course / Year', 'course'], ['Age / Sex', 'ageSex']]],
-  ['Chief Complaint', [['Complaint', 'complaint']]],
-  ['Vital Signs', [['Blood Pressure', 'bp'], ['Temperature', 'temp'], ['Pulse Rate', 'pulse'],
-    ['Respiratory Rate', 'resp'], ['Weight', 'weight'], ['Height', 'height']]],
-  ['Physical Examination', [['General', 'general'], ['HEENT', 'heent'], ['Chest / Lungs', 'chest'],
-    ['Heart', 'heart'], ['Abdomen', 'abdomen'], ['Skin / Extremities', 'skin']]],
-  ['Diagnosis', [['Diagnosis', 'diagnosis']]],
-  ['Treatment and Management', [['Treatment', 'treatment'], ['Remarks', 'remarks']]],
+  ['rec.sec.patient', [['rec.f.idNo', 'idNo'], ['rec.f.course', 'course'], ['rec.f.ageSex', 'ageSex']]],
+  ['rec.sec.complaint', [['rec.f.complaint', 'complaint']]],
+  ['rec.sec.vitals', [['rec.f.bp', 'bp'], ['rec.f.temp', 'temp'], ['rec.f.pulse', 'pulse'],
+    ['rec.f.resp', 'resp'], ['rec.f.weight', 'weight'], ['rec.f.height', 'height']]],
+  ['rec.sec.physical', [['rec.f.general', 'general'], ['rec.f.heent', 'heent'], ['rec.f.chest', 'chest'],
+    ['rec.f.heart', 'heart'], ['rec.f.abdomen', 'abdomen'], ['rec.f.skin', 'skin']]],
+  ['rec.sec.diagnosis', [['rec.f.diagnosis', 'diagnosis']]],
+  ['rec.sec.treatment', [['rec.f.treatment', 'treatment'], ['rec.f.remarks', 'remarks']]],
 ];
 
 export function RecordForm() {
+  const { t, lang } = useLanguage();
   const { id } = useParams();
   const navigate = useNavigate();
   const record = findRecord(id);
@@ -168,7 +175,7 @@ export function RecordForm() {
 
   return (
     <div className="page rec-page">
-      <BackTitle to={`${BASE}/${appt.id}`}>Consultation Form</BackTitle>
+      <BackTitle to={`${BASE}/${appt.id}`}>{t('rec.consultationForm')}</BackTitle>
 
       <div className="rec-form">
         <div className="rec-viewer">
@@ -177,18 +184,18 @@ export function RecordForm() {
             <header>
               <img src={logo} alt="" />
               <div>
-                <strong>MINDANAO STATE UNIVERSITY</strong>
+                <strong>{t('rec.paperUniv')}</strong>
                 <span>{LOCATION}</span>
               </div>
             </header>
-            <h2>MEDICAL CONSULTATION FORM</h2>
-            <p><b>Name:</b> {show(name)} &nbsp; <b>Date of examination:</b> {appt.date}</p>
-            {SECTIONS.map(([title, fields]) => (
-              <section key={title}>
-                <h4>{title}</h4>
+            <h2>{t('rec.paperTitle')}</h2>
+            <p><b>{t('rec.paperName')}</b> {show(name)} &nbsp; <b>{t('rec.paperDate')}</b> {tDate(lang, appt.date)}</p>
+            {SECTIONS.map(([titleKey, fields]) => (
+              <section key={titleKey}>
+                <h4>{t(titleKey)}</h4>
                 <div className="rec-two">
-                  {fields.map(([label, key]) => (
-                    <p key={key}><b>{label}:</b> {show(c[key])}</p>
+                  {fields.map(([labelKey, key]) => (
+                    <p key={key}><b>{t(labelKey)}:</b> {show(c[key])}</p>
                   ))}
                 </div>
               </section>
@@ -197,12 +204,12 @@ export function RecordForm() {
         </div>
 
         <aside className="rec-card">
-          <h3>Consultation Form</h3>
-          <p className="rec-muted">{appt.purpose} · {appt.date}</p>
-          <Info label="File" value="Consultation_Form.pdf" />
-          <button className="rec-btn outline" onClick={print}>Print</button>
-          <button className="rec-btn" onClick={print}>Download</button>
-          <button className="rec-btn outline" onClick={() => navigate(BASE)}>Back to Records</button>
+          <h3>{t('rec.consultationForm')}</h3>
+          <p className="rec-muted">{tPurpose(t, appt.purpose)} · {tDate(lang, appt.date)}</p>
+          <Info label={t('rec.file')} value="Consultation_Form.pdf" />
+          <button className="rec-btn outline" onClick={print}>{t('rec.print')}</button>
+          <button className="rec-btn" onClick={print}>{t('rec.download')}</button>
+          <button className="rec-btn outline" onClick={() => navigate(BASE)}>{t('rec.backRecords')}</button>
         </aside>
       </div>
     </div>
