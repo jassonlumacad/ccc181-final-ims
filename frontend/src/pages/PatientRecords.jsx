@@ -57,7 +57,6 @@ export default function PatientRecords() {
 
       <div className="rec-head">
         <h2>Consultation History</h2>
-        <Link to={`${BASE}/issued`}>View issued documents</Link>
       </div>
 
       {records.length === 0 && (
@@ -77,7 +76,7 @@ export default function PatientRecords() {
             {certificates.some((d) => sameDay(d.issued, appt.date)) && (
               <>
                 <dt>Medical Certificate</dt>
-                <dd><Link to={`${BASE}/issued`}>Available</Link></dd>
+                <dd>Available</dd>
               </>
             )}
           </dl>

@@ -7,14 +7,24 @@ import {
 } from '../data/appointmentStore';
 
 const purposes = [
+  'Dental Service',
   'Medical Consultation',
   'Follow-up Check-up',
-  'Dental Service',
   'Freshman Health Examination',
   'Pre-employment Medical Clearance',
   'Other',
 ];
-const purposeOptions = purposes.map((p) => ({ value: p, label: p }));
+const DENTAL_SERVICES = [
+  'Simple Tooth Extraction',
+  'Mild Oral Prophylaxis',
+  'Simple Oral Restoration (Dental Filling)',
+];
+// Dental Service has a side menu; the others are picked directly
+const purposeOptions = purposes.map((p) =>
+  p === 'Dental Service'
+    ? { value: p, label: p, subTitle: 'Dental service', children: DENTAL_SERVICES }
+    : { value: p, label: p }
+);
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -75,8 +85,9 @@ const PencilIcon = ({ size }) => (
 );
 
 /* ---------- dropdown (matches the Figma list style) ---------- */
-function Select({ id, placeholder, options, value, onChange, error, header, emptyText }) {
+function Select({ id, placeholder, options, value, onChange, error, header, emptyText, displayText, childValue }) {
   const [open, setOpen] = useState(false);
+  const [sub, setSub] = useState(null); // the option whose side menu is open
   const ref = useRef(null);
 
   useEffect(() => {
@@ -103,16 +114,16 @@ function Select({ id, placeholder, options, value, onChange, error, header, empt
         id={id}
         type="button"
         className={`ba-input ba-select-btn ${open ? 'open' : ''} ${error ? 'error' : ''} ${current ? '' : 'placeholder'}`}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => { setOpen((o) => !o); setSub(null); }}
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <span>{current ? current.display || current.label : placeholder}</span>
+        <span>{current ? displayText || current.display || current.label : placeholder}</span>
         <span className={`ba-chev ${open ? 'up' : ''}`}><Icon name="chevronDown" size={16} /></span>
       </button>
 
       {open && (
-        <div className="ba-menu" role="listbox">
+        <div className={`ba-menu ${options.some((o) => o.children) ? 'has-sub' : ''}`} role="listbox">
           {header && (
             <div className="ba-menu-head">
               <strong>{header.title}</strong>
@@ -120,22 +131,60 @@ function Select({ id, placeholder, options, value, onChange, error, header, empt
             </div>
           )}
           {options.length === 0 && <div className="ba-menu-empty">{emptyText || 'No options available'}</div>}
-          {options.map((o) => (
-            <button
-              key={o.value}
-              type="button"
-              role="option"
-              aria-selected={value === o.value}
-              className={`ba-opt ${value === o.value ? 'selected' : ''}`}
-              onClick={() => {
-                onChange(o.value);
-                setOpen(false);
-              }}
-            >
-              {o.label}
-              {o.sub && <small>{o.sub}</small>}
-            </button>
-          ))}
+          {options.map((o) =>
+            o.children ? (
+              <div key={o.value} className="ba-subwrap">
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={sub === o.value}
+                  className={`ba-opt ba-opt-parent ${sub === o.value || value === o.value ? 'selected' : ''}`}
+                  onMouseEnter={() => setSub(o.value)}
+                  onClick={() => setSub(o.value)}
+                >
+                  <span>{o.label}</span>
+                  <Icon name="chevronDown" size={14} />
+                </button>
+
+                {sub === o.value && (
+                  <div className="ba-subbox" role="menu">
+                    <div className="ba-subtitle">{o.subTitle}</div>
+                    {o.children.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        role="menuitem"
+                        className={`ba-opt ${value === o.value && childValue === c ? 'selected' : ''}`}
+                        onClick={() => {
+                          onChange(o.value, c);
+                          setOpen(false);
+                          setSub(null);
+                        }}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <button
+                key={o.value}
+                type="button"
+                role="option"
+                aria-selected={value === o.value}
+                className={`ba-opt ${value === o.value ? 'selected' : ''}`}
+                onMouseEnter={() => setSub(null)}
+                onClick={() => {
+                  onChange(o.value);
+                  setOpen(false);
+                }}
+              >
+                {o.label}
+                {o.sub && <small>{o.sub}</small>}
+              </button>
+            )
+          )}
         </div>
       )}
     </div>
@@ -268,6 +317,7 @@ function DateTimeSheet({ initial, onConfirm, onClose }) {
 export default function BookAppointment() {
   const navigate = useNavigate();
   const [purpose, setPurpose] = useState('');
+  const [dentalService, setDentalService] = useState('');
   const [specifyPurpose, setSpecifyPurpose] = useState('');
   const [previousVisit, setPreviousVisit] = useState('');
   const [notes, setNotes] = useState('');
@@ -338,7 +388,13 @@ export default function BookAppointment() {
     const appt = {
       id: Date.now(),
       ref: nextRef(list),
-      purpose: purpose === 'Other' ? specifyPurpose.trim() : purpose,
+      purpose:
+        purpose === 'Other'
+          ? specifyPurpose.trim()
+          : purpose === 'Dental Service'
+          ? `Dental Service - ${dentalService}`
+          : purpose,
+      service: purpose === 'Dental Service' ? dentalService : '',
       previousVisit: purpose === 'Follow-up Check-up' ? previousVisit : '',
       notes: notes.trim(),
       labFile: file, // file name and size only (the file itself is not stored)
@@ -362,13 +418,13 @@ export default function BookAppointment() {
         font-size: 13px; line-height: 1.4; color: #6b7a73; margin: 0 0 20px;
       }
       .ba-alert {
-  margin: 0 0 16px; padding: 10px 14px; border-radius: 10px;
-  background: #fdecea; border: 1px solid #f1b9b3; color: #d93a2b; font-size: 13px;
-}
-.ba-layout {
-  display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  gap: 20px; align-items: start;
-}
+        margin: 0 0 16px; padding: 10px 14px; border-radius: 10px;
+        background: #fdecea; border: 1px solid #f1b9b3; color: #d93a2b; font-size: 13px;
+      }
+      .ba-layout {
+        display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+        gap: 20px; align-items: start;
+      }
       .ba-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
       .ba-box {
@@ -421,6 +477,21 @@ export default function BookAppointment() {
       .ba-opt small { display: block; margin-top: 2px; font-size: 10px; color: #6b7a73; }
       .ba-opt:hover { background: #eef5f1; }
       .ba-opt.selected { background: #dcebe4; border-color: #256b55; font-weight: 600; }
+
+      /* Dental Service side menu */
+      .ba-subwrap { position: relative; }
+      .ba-opt-parent { display: flex; justify-content: space-between; align-items: center; }
+      .ba-opt-parent svg { transform: rotate(-90deg); }
+      .ba-menu.has-sub { overflow: visible; max-height: none; }
+      .ba-subbox {
+        position: absolute; top: -6px; left: calc(100% + 14px); width: 280px; z-index: 70;
+        background: #fff; border: 1px solid #dfe8e3; border-radius: 10px; padding: 6px;
+        box-shadow: 0 10px 24px rgba(23, 76, 60, 0.18);
+      }
+      .ba-subtitle {
+        padding: 6px 10px 4px; font-size: 10px; font-weight: 700;
+        letter-spacing: 0.05em; text-transform: uppercase; color: #6b7a73;
+      }
 
       .ba-textwrap { position: relative; }
       .ba-page textarea.ba-input { min-height: 104px; resize: none; padding-bottom: 28px; }
@@ -568,6 +639,14 @@ export default function BookAppointment() {
         .ps-main .page.ba-page .ba-title { font-size: 24px; }
         .ba-box { padding: 16px; }
       }
+
+      /* Not enough room on the right: open the choices underneath instead */
+      @media (max-width: 1100px) {
+        .ba-subbox {
+          position: static; width: auto; margin: 2px 0 6px 12px;
+          border: 0; border-left: 2px solid #dfe8e3; border-radius: 0; box-shadow: none;
+        }
+      }
     `}</style>
   );
 
@@ -596,8 +675,11 @@ export default function BookAppointment() {
                   placeholder="Select purpose"
                   options={purposeOptions}
                   value={purpose}
-                  onChange={(v) => {
+                  displayText={purpose === 'Dental Service' ? `Dental Service - ${dentalService}` : ''}
+                  childValue={dentalService}
+                  onChange={(v, child) => {
                     setPurpose(v);
+                    setDentalService(child || '');
                     setSpecifyPurpose('');
                     setPreviousVisit('');
                     setErrors((x) => ({ ...x, purpose: '', specify: '', previous: '' }));

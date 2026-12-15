@@ -6,7 +6,6 @@ import PatientLayout from './components/PatientLayout';
 import PatientDashboard from './pages/PatientDashboard';
 import BookAppointment from './pages/BookAppointment';
 import PatientHistory from './pages/PatientHistory';
-import PatientDocuments from './pages/PatientDocuments';
 import PatientRecords, { RecordDetails, RecordForm } from './pages/PatientRecords';
 import PatientProfile from './pages/PatientProfile';
 import PatientChangePassword from './pages/PatientChangePassword';
@@ -42,7 +41,6 @@ export default function App() {
           <Route path="book" element={<BookAppointment />} />
           <Route path="history" element={<PatientHistory />} />
           <Route path="documents" element={<PatientRecords />} />
-          <Route path="documents/issued" element={<PatientDocuments />} />
           <Route path="documents/:id" element={<RecordDetails />} />
           <Route path="documents/:id/form" element={<RecordForm />} />
           <Route path="profile" element={<PatientProfile />} />

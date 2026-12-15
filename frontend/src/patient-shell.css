@@ -896,3 +896,17 @@
     font-size: 13px;
   }
 }
+/* Mobile menu: cover the whole screen, above the header */
+.ps-shell .drawer-backdrop {
+  position: fixed !important;
+  inset: 0;
+  z-index: 300 !important;
+}
+
+.ps-shell .drawer {
+  top: 0;
+  bottom: 0;
+  width: 280px;
+  max-width: 85vw;
+  overflow-y: auto;
+}
