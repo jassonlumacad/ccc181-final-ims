@@ -1,21 +1,24 @@
-
 import { useState, useRef, useEffect } from 'react';
 import { NavLink, Link, Outlet, Navigate, useNavigate } from 'react-router-dom';
 import logo from '../assets/logo.jpg';
 import Icon from './Icon';
 import Modal from './Modal';
+import LanguageSwitcher from './LanguageSwitcher';
+import { useLanguage } from '../i18n/LanguageContext';
 import '../patient-shell.css';
 import '../patient-figma.css';
 
+/* labelKey / shortKey point to entries in i18n/translations.js */
 const LINKS = [
-  { to: '/patient/dashboard', label: 'Home', short: 'Home', icon: 'home' },
-  { to: '/patient/book', label: 'Book Appointment', short: 'Book', icon: 'calendarPlus' },
-  { to: '/patient/history', label: 'My Appointments', short: 'Visits', icon: 'calendarCheck' },
-  { to: '/patient/documents', label: 'Medical Records', short: 'Records', icon: 'folder' },
-  { to: '/patient/profile', label: 'My Health Profile', short: 'Profile', icon: 'heartPulse' },
+  { to: '/patient/dashboard', labelKey: 'nav.home', shortKey: 'nav.homeShort', icon: 'home' },
+  { to: '/patient/book', labelKey: 'nav.book', shortKey: 'nav.bookShort', icon: 'calendarPlus' },
+  { to: '/patient/history', labelKey: 'nav.history', shortKey: 'nav.historyShort', icon: 'calendarCheck' },
+  { to: '/patient/documents', labelKey: 'nav.records', shortKey: 'nav.recordsShort', icon: 'folder' },
+  { to: '/patient/profile', labelKey: 'nav.profile', shortKey: 'nav.profileShort', icon: 'heartPulse' },
 ];
 
 export default function PatientLayout() {
+  const { t } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
   const [showLogout, setShowLogout] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -54,7 +57,7 @@ export default function PatientLayout() {
     (hasComma
       ? user.name.split(/,(.+)/)[1]?.trim().split(' ')[0]
       : user.name?.split(' ')[0]) ||
-    'Patient';
+    t('nav.patient');
 
   const fullName = hasComma
     ? `${user.name.split(/,(.+)/)[1]?.trim()} ${user.name.split(',')[0].trim()}`
@@ -69,14 +72,13 @@ export default function PatientLayout() {
       (parts.length > 1 ? parts[parts.length - 1][0] : '')
     ).toUpperCase() || 'P';
 
-  const roleLabel =
-    user.userType ||
-    { student: 'Student', employee: 'Employee', outsider: 'Outsider' }[
-      String(user.role).toLowerCase()
-    ] ||
-    '';
+  // Translate the role when we have a translation for it, otherwise show it as stored
+  const rawRole = String(user.userType || user.role || '').toLowerCase();
+  const roleKey = `role.${rawRole}`;
+  const translatedRole = t(roleKey);
+  const roleLabel = translatedRole !== roleKey ? translatedRole : user.userType || '';
 
-  const subtitle = ['Patient', roleLabel].filter(Boolean).join(' · ');
+  const subtitle = [t('nav.patient'), roleLabel].filter(Boolean).join(' · ');
   const idNumber = user.idNumber || user.studentId || user.employeeId || '';
 
   function handleLogout() {
@@ -94,75 +96,80 @@ export default function PatientLayout() {
         <Link
           to="/patient/dashboard"
           className="ps-brand"
-          aria-label="Go to home"
+          aria-label={t('nav.goHome')}
         >
           <img src={logo} alt="" className="ps-logo" />
           <span className="ps-brand-name">IMS</span>
         </Link>
 
-        {/* User Menu */}
-        <div className="ps-user user-menu" ref={userMenuRef}>
-          <button
-            type="button"
-            className="ps-user-btn"
-            onClick={() => setUserMenuOpen((o) => !o)}
-            aria-haspopup="menu"
-            aria-expanded={userMenuOpen}
-          >
-            <span className="ps-user-avatar">{initials}</span>
-            <span>{displayName}</span>
-            <Icon name="chevronDown" size={14} />
-          </button>
+        {/* Right side: language selector + user menu */}
+        <div className="ps-header-right">
+          <LanguageSwitcher />
 
-          {userMenuOpen && (
-            <div className="user-dropdown" role="menu">
-              <div className="user-dropdown-head">
-                <strong>{fullName}</strong>
-                {user.email && <small>{user.email}</small>}
+          {/* User Menu */}
+          <div className="ps-user user-menu" ref={userMenuRef}>
+            <button
+              type="button"
+              className="ps-user-btn"
+              onClick={() => setUserMenuOpen((o) => !o)}
+              aria-haspopup="menu"
+              aria-expanded={userMenuOpen}
+            >
+              <span className="ps-user-avatar">{initials}</span>
+              <span>{displayName}</span>
+              <Icon name="chevronDown" size={14} />
+            </button>
+
+            {userMenuOpen && (
+              <div className="user-dropdown" role="menu">
+                <div className="user-dropdown-head">
+                  <strong>{fullName}</strong>
+                  {user.email && <small>{user.email}</small>}
+                </div>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="user-dropdown-item"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    navigate('/patient/profile');
+                  }}
+                >
+                  <Icon name="heartPulse" size={16} />
+                  {t('nav.profile')}
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="user-dropdown-item"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    navigate('/patient/password');
+                  }}
+                >
+                  <Icon name="lock" size={16} />
+                  {t('nav.changePassword')}
+                </button>
+
+                <div className="user-dropdown-divider" />
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="user-dropdown-item danger"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    setShowLogout(true);
+                  }}
+                >
+                  <Icon name="logout" size={16} />
+                  {t('nav.logoutMenu')}
+                </button>
               </div>
-
-              <button
-                type="button"
-                role="menuitem"
-                className="user-dropdown-item"
-                onClick={() => {
-                  setUserMenuOpen(false);
-                  navigate('/patient/profile');
-                }}
-              >
-                <Icon name="heartPulse" size={16} />
-                My Health Profile
-              </button>
-
-              <button
-                type="button"
-                role="menuitem"
-                className="user-dropdown-item"
-                onClick={() => {
-                  setUserMenuOpen(false);
-                  navigate('/patient/password');
-                }}
-              >
-                <Icon name="lock" size={16} />
-                Change Password
-              </button>
-
-              <div className="user-dropdown-divider" />
-
-              <button
-                type="button"
-                role="menuitem"
-                className="user-dropdown-item danger"
-                onClick={() => {
-                  setUserMenuOpen(false);
-                  setShowLogout(true);
-                }}
-              >
-                <Icon name="logout" size={16} />
-                Log out
-              </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {/* Mobile Menu Button */}
@@ -170,7 +177,7 @@ export default function PatientLayout() {
           type="button"
           className="ps-burger"
           onClick={() => setMenuOpen(true)}
-          aria-label="Open menu"
+          aria-label={t('nav.openMenu')}
         >
           <Icon name="menu" size={24} />
         </button>
@@ -193,8 +200,8 @@ export default function PatientLayout() {
             </div>
           </div>
 
-          <nav className="ps-nav" aria-label="Main menu">
-            <p className="ps-nav-label">MAIN MENU</p>
+          <nav className="ps-nav" aria-label={t('nav.mainMenu')}>
+            <p className="ps-nav-label">{t('nav.mainMenu')}</p>
 
             {LINKS.map((l) => (
               <NavLink
@@ -205,7 +212,7 @@ export default function PatientLayout() {
                 }
               >
                 <Icon name={l.icon} size={18} />
-                {l.label}
+                {t(l.labelKey)}
               </NavLink>
             ))}
           </nav>
@@ -218,7 +225,7 @@ export default function PatientLayout() {
               }
             >
               <Icon name="lock" size={18} />
-              Change Password
+              {t('nav.changePassword')}
             </NavLink>
 
             <button
@@ -227,7 +234,7 @@ export default function PatientLayout() {
               onClick={() => setShowLogout(true)}
             >
               <Icon name="logout" size={18} />
-              Logout
+              {t('nav.logout')}
             </button>
           </div>
         </aside>
@@ -250,7 +257,7 @@ export default function PatientLayout() {
             }
           >
             <Icon name={l.icon} />
-            <span>{l.short}</span>
+            <span>{t(l.shortKey)}</span>
           </NavLink>
         ))}
       </nav>
@@ -271,10 +278,15 @@ export default function PatientLayout() {
               <button
                 className="header-link"
                 onClick={() => setMenuOpen(false)}
-                aria-label="Close menu"
+                aria-label={t('nav.closeMenu')}
               >
                 <Icon name="x" />
               </button>
+            </div>
+
+            {/* Language selector for phones */}
+            <div className="drawer-lang">
+              <LanguageSwitcher />
             </div>
 
             {LINKS.map((l) => (
@@ -287,7 +299,7 @@ export default function PatientLayout() {
                 }
               >
                 <Icon name={l.icon} size={18} />
-                {l.label}
+                {t(l.labelKey)}
               </NavLink>
             ))}
 
@@ -299,7 +311,7 @@ export default function PatientLayout() {
               }
             >
               <Icon name="lock" size={18} />
-              Change Password
+              {t('nav.changePassword')}
             </NavLink>
 
             <button
@@ -310,7 +322,7 @@ export default function PatientLayout() {
               }}
             >
               <Icon name="logout" size={18} />
-              Logout
+              {t('nav.logout')}
             </button>
           </aside>
         </div>
@@ -324,10 +336,10 @@ export default function PatientLayout() {
               <Icon name="logout" size={26} />
             </div>
 
-            <h3 className="logout-title">Log out?</h3>
+            <h3 className="logout-title">{t('logout.title')}</h3>
 
             <p className="logout-text">
-              Are you sure you want to log out of your account?
+              {t('logout.text')}
             </p>
 
             <div className="modal-actions">
@@ -335,14 +347,14 @@ export default function PatientLayout() {
                 className="btn btn-outline"
                 onClick={() => setShowLogout(false)}
               >
-                Cancel
+                {t('common.cancel')}
               </button>
 
               <button
                 className="btn btn-primary"
                 onClick={handleLogout}
               >
-                Log out
+                {t('nav.logoutMenu')}
               </button>
             </div>
           </div>

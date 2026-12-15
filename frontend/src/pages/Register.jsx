@@ -2,6 +2,8 @@ import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { users } from '../data/mockData';
 import EyeIcon from '../components/EyeIcon';
+import LanguageSwitcher from '../components/LanguageSwitcher';
+import { useLanguage } from '../i18n/LanguageContext';
 import '../register.css';
 
 /* ---------- EDIT THESE LISTS to match your school ---------- */
@@ -12,34 +14,29 @@ const LEVELS = {
   college: 'MSUN College',
   ids: 'MSUN IDS',
 };
+
+/* These values are what gets SAVED, so they stay in English.
+   Only the text shown on screen is translated (see "opt.*" in translations.js). */
 const YEAR_LEVELS = {
   college: ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year'],
   ids: ['Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12'],
 };
 
-const ACCEPTED_DOCS_LEFT = ['Certificate of Enrollment', 'Official Registration Form', 'Student ID'];
-const ACCEPTED_DOCS_RIGHT = ['Notice of Admission (for incoming Grade 7)', 'School-issued proof of enrollment'];
+const ACCEPTED_DOCS_LEFT = ['reg.doc.enrollment', 'reg.doc.regForm', 'reg.doc.studentId'];
+const ACCEPTED_DOCS_RIGHT = ['reg.doc.admission', 'reg.doc.proof'];
 
 /* ---------- The "I am a" menu ---------- */
 const GROUPS = {
   patient: {
-    label: 'Patient',
-    roles: [
-      ['student', 'Student'],
-      ['employee', 'Employee'],
-      ['outsider', 'Outsider'],
-    ],
+    labelKey: 'reg.groupPatient',
+    roles: ['student', 'employee', 'outsider'],
   },
   staff: {
-    label: 'Infirmary Staff',
-    roles: [
-      ['doctor', 'Doctor'],
-      ['dentist', 'Dentist'],
-      ['nurse', 'Nurse'],
-      ['clerk', 'Clerk'],
-    ],
+    labelKey: 'reg.groupStaff',
+    roles: ['doctor', 'dentist', 'nurse', 'clerk'],
   },
 };
+/* Saved as the staff member's position, so it stays in English */
 const ROLE_LABEL = {
   student: 'Student', employee: 'Employee', outsider: 'Outsider',
   doctor: 'Doctor', dentist: 'Dentist', nurse: 'Nurse', clerk: 'Clerk',
@@ -61,12 +58,13 @@ const UserPlusIcon = (p) => <Svg {...p}><circle cx="9" cy="8" r="4" /><path d="M
 const FileIcon = (p) => <Svg {...p}><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" /><path d="M14 3v5h5" /></Svg>;
 const InfoIcon = (p) => <Svg {...p}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></Svg>;
 
-/* ---------- Fields that change with the role ---------- */
+/* ---------- Fields that change with the role ----------
+   label / ph / blank are translation KEYS (see "reg.f.*", "reg.ph.*", "reg.blank.*") */
 const ROLE_EXTRAS = {
   employee: [
-    { name: 'employeeId', label: 'Employee ID', ph: 'e.g. E-00871' },
-    { name: 'department', label: 'Department / Office', options: DEPARTMENTS, blank: 'Select department' },
-    { name: 'position', label: 'Position / Designation', ph: 'e.g. Instructor' },
+    { name: 'employeeId', label: 'reg.f.employeeId', ph: 'reg.ph.employeeId' },
+    { name: 'department', label: 'reg.f.department', options: DEPARTMENTS, blank: 'reg.blank.department' },
+    { name: 'position', label: 'reg.f.position', ph: 'reg.ph.position' },
   ],
   outsider: [],
 };
@@ -75,19 +73,19 @@ const ROLE_EXTRAS = {
 function studentExtras(level, newStudent) {
   if (level === 'ids') {
     return [
-      { name: 'studentId', label: 'LRN', ph: 'e.g. 123456789012', max: 12, inputMode: 'numeric' },
-      { name: 'yearLevel', label: 'Grade Level', options: YEAR_LEVELS.ids, blank: 'Select grade level' },
+      { name: 'studentId', label: 'reg.f.lrn', ph: 'reg.ph.lrn', max: 12, inputMode: 'numeric' },
+      { name: 'yearLevel', label: 'reg.f.gradeLevel', options: YEAR_LEVELS.ids, blank: 'reg.blank.gradeLevel' },
     ];
   }
   return [
     {
       name: 'studentId',
-      label: 'Student ID',
-      ph: newStudent ? 'Leave blank if not yet assigned' : 'e.g. 2024-00123',
+      label: 'reg.f.studentId',
+      ph: newStudent ? 'reg.ph.studentIdNew' : 'reg.ph.studentId',
       optional: newStudent,
     },
-    { name: 'course', label: 'Course', options: COURSES, blank: 'Select course' },
-    { name: 'yearLevel', label: 'Year Level', options: YEAR_LEVELS.college, blank: 'Select year level' },
+    { name: 'course', label: 'reg.f.course', options: COURSES, blank: 'reg.blank.course' },
+    { name: 'yearLevel', label: 'reg.f.yearLevel', options: YEAR_LEVELS.college, blank: 'reg.blank.yearLevel' },
   ];
 }
 
@@ -98,48 +96,49 @@ function buildFields(role, ctx) {
   const msunEmail = staff || role === 'employee' || (role === 'student' && level === 'college' && !newStudent);
 
   const common = [
-    { name: 'lastName', label: 'Last Name', ph: 'e.g. Dela Cruz', span: 1 },
-    { name: 'firstName', label: 'First Name', ph: 'e.g. Juan', span: 1 },
-    { name: 'mi', label: 'Middle Initial', ph: 'M.I.', span: 1, optional: true, max: 2 },
-    { name: 'sex', label: 'Sex', options: ['Male', 'Female'], blank: 'Select', span: 1 },
+    { name: 'lastName', label: 'reg.f.lastName', ph: 'reg.ph.lastName', span: 1 },
+    { name: 'firstName', label: 'reg.f.firstName', ph: 'reg.ph.firstName', span: 1 },
+    { name: 'mi', label: 'reg.f.mi', ph: 'reg.ph.mi', span: 1, optional: true, max: 2 },
+    { name: 'sex', label: 'reg.f.sex', options: ['Male', 'Female'], blank: 'reg.blank.sex', span: 1 },
     {
       name: 'email',
-      label: msunEmail ? 'Official MSUN Email' : 'Email Address',
-      ph: msunEmail ? 'you@msun.edu.ph' : 'you@gmail.com',
+      label: msunEmail ? 'reg.f.emailMsun' : 'reg.f.email',
+      ph: msunEmail ? 'reg.ph.emailMsun' : 'reg.ph.email',
       type: 'email',
       span: 2,
     },
-    { name: 'phone', label: 'Phone Number', ph: '09XX XXX XXXX', type: 'tel', span: 1 },
-    { name: 'birthdate', label: 'Birthdate', type: 'date', span: 1 },
-    { name: 'address', label: 'Full Address', ph: 'House/Unit No., Street, Barangay, City/Municipality, Province', span: 2 },
+    { name: 'phone', label: 'reg.f.phone', ph: 'reg.ph.phone', type: 'tel', span: 1 },
+    { name: 'birthdate', label: 'reg.f.birthdate', type: 'date', span: 1 },
+    { name: 'address', label: 'reg.f.address', ph: 'reg.ph.address', span: 2 },
   ];
 
   let extras = [];
   if (role === 'student') extras = studentExtras(level, newStudent);
   else if (staff) {
     extras = [
-      { name: 'staffId', label: 'Staff ID', ph: 'e.g. STF-00012' },
-      { name: 'position', label: 'Position', fixed: ROLE_LABEL[role] },
+      { name: 'staffId', label: 'reg.f.staffId', ph: 'reg.ph.staffId' },
+      { name: 'position', label: 'reg.f.positionStaff', fixed: ROLE_LABEL[role], fixedKey: `role.${role}` },
     ];
   } else extras = ROLE_EXTRAS[role] || [];
   extras = extras.map((f) => ({ ...f, span: 1 }));
 
   const guardian = secondary
     ? [
-        { name: 'guardianName', label: 'Parent/Guardian', ph: 'Full name of parent or guardian', span: 1 },
-        { name: 'guardianPhone', label: 'Parent/Guardian Contact Number', ph: '09XX XXX XXXX', type: 'tel', span: 1 },
+        { name: 'guardianName', label: 'reg.f.guardianName', ph: 'reg.ph.guardianName', span: 1 },
+        { name: 'guardianPhone', label: 'reg.f.guardianPhone', ph: 'reg.ph.phone', type: 'tel', span: 1 },
       ]
     : [];
 
   const security = [
-    { name: 'password', label: 'Password', ph: 'At least 8 characters', kind: 'password', span: 1 },
-    { name: 'confirm', label: 'Confirm Password', ph: 'Re-enter your password', kind: 'password', span: 1 },
+    { name: 'password', label: 'reg.f.password', ph: 'reg.ph.password', kind: 'password', span: 1 },
+    { name: 'confirm', label: 'reg.f.confirm', ph: 'reg.ph.confirm', kind: 'password', span: 1 },
   ];
 
   return [...common, ...extras, ...guardian, ...security];
 }
 
 export default function Register() {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [role, setRole] = useState('');
   const [level, setLevel] = useState(''); // college | ids (students only)
@@ -151,8 +150,9 @@ export default function Register() {
   const [form, setForm] = useState({});
   const [showPw, setShowPw] = useState({});
   const [agree, setAgree] = useState(false);
+  // errors are stored as { key, vars } so they re-translate when the language changes
   const [errors, setErrors] = useState({});
-  const [formError, setFormError] = useState('');
+  const [formError, setFormError] = useState(''); // a translation key
   const [done, setDone] = useState(null); // 'patient' | 'staff' | null
   const menuRef = useRef(null);
 
@@ -169,6 +169,20 @@ export default function Register() {
   // Students must pick MSUN College or MSUN IDS in the menu before the form appears
   const showForm = Boolean(role) && (!isStudent || Boolean(level));
   const fields = showForm ? buildFields(role, { level, newStudent }) : [];
+
+  // Translate with a fallback, for values like course names that have no translation
+  const tr = (key, fallback) => {
+    const v = t(key);
+    return v === key ? fallback : v;
+  };
+
+  // Turn a stored error into text in the current language
+  const errText = (err) => {
+    if (!err) return '';
+    const vars = { ...(err.vars || {}) };
+    if (vars.fieldKey) vars.field = t(vars.fieldKey);
+    return t(err.key, vars);
+  };
 
   // Close the dropdown when clicking outside it
   useEffect(() => {
@@ -200,7 +214,7 @@ export default function Register() {
     const file = ev.target.files?.[0];
     if (!file) return;
     if (file.size > maxProofBytes) {
-      setErrors((e) => ({ ...e, proof: `File is too large. Maximum is ${maxProofMB} MB.` }));
+      setErrors((e) => ({ ...e, proof: { key: 'reg.errFileSize', vars: { mb: maxProofMB } } }));
       ev.target.value = '';
       return;
     }
@@ -215,43 +229,43 @@ export default function Register() {
   function validate(registered) {
     const e = {};
     if (!role) {
-      e.role = 'Please choose your role';
+      e.role = { key: 'reg.errRole' };
       return e;
     }
     if (isStudent && !level) {
-      e.role = 'Please choose MSUN College or MSUN IDS';
+      e.role = { key: 'reg.errLevel' };
       return e;
     }
 
     fields.forEach((f) => {
       const v = String(form[f.name] || '').trim();
-      if (!f.optional && !f.fixed && !v) e[f.name] = `${f.label} is required`;
+      if (!f.optional && !f.fixed && !v) e[f.name] = { key: 'reg.errRequired', vars: { fieldKey: f.label } };
     });
 
     const email = (form.email || '').trim();
-    if (email && !/^\S+@\S+\.\S+$/.test(email)) e.email = 'Please enter a valid email address';
+    if (email && !/^\S+@\S+\.\S+$/.test(email)) e.email = { key: 'login.errEmail' };
 
     ['phone', 'guardianPhone'].forEach((k) => {
       const p = (form[k] || '').replace(/\s/g, '');
-      if (p && !/^09\d{9}$/.test(p)) e[k] = 'Use the format 09XX XXX XXXX';
+      if (p && !/^09\d{9}$/.test(p)) e[k] = { key: 'reg.errPhone' };
     });
 
     // LRN is 12 digits and can only belong to one account
     if (secondary && !e.studentId) {
       const lrn = String(form.studentId || '').trim();
-      if (!/^\d{12}$/.test(lrn)) e.studentId = 'LRN must be 12 digits';
-      else if (registered.some((u) => String(u.lrn || '') === lrn)) e.studentId = 'This LRN is already registered';
+      if (!/^\d{12}$/.test(lrn)) e.studentId = { key: 'reg.errLrn' };
+      else if (registered.some((u) => String(u.lrn || '') === lrn)) e.studentId = { key: 'reg.errLrnUsed' };
     }
 
     if (form.birthdate && new Date(form.birthdate) > new Date()) {
-      e.birthdate = 'Birthdate cannot be in the future';
+      e.birthdate = { key: 'reg.errBirth' };
     }
 
-    if (form.password && form.password.length < 8) e.password = 'At least 8 characters';
-    if (form.confirm !== form.password) e.confirm = 'Passwords do not match';
+    if (form.password && form.password.length < 8) e.password = { key: 'reg.errPw8' };
+    if (form.confirm !== form.password) e.confirm = { key: 'reg.errConfirm' };
 
-    if (needsProof && !proof) e.proof = 'Please upload your proof of enrollment';
-    if (!agree) e.agree = 'You must agree to the Data Privacy Notice';
+    if (needsProof && !proof) e.proof = { key: 'reg.errProof' };
+    if (!agree) e.agree = { key: 'reg.errAgree' };
     return e;
   }
 
@@ -272,7 +286,7 @@ export default function Register() {
 
     const email = form.email.trim().toLowerCase();
     if ([...users, ...registered].some((u) => u.email.toLowerCase() === email)) {
-      setErrors({ email: 'This email is already registered' });
+      setErrors({ email: { key: 'reg.errEmailUsed' } });
       return;
     }
 
@@ -303,7 +317,7 @@ export default function Register() {
     try {
       localStorage.setItem('registeredUsers', JSON.stringify([...registered, user]));
     } catch {
-      setFormError('Could not save your account (the uploaded file may be too large). Try a smaller file.');
+      setFormError('reg.errSave');
       return;
     }
     setDone(isStaff ? 'staff' : 'patient');
@@ -319,8 +333,8 @@ export default function Register() {
     if (f.options) {
       control = (
         <select id={id} className={cls} value={form[id] || ''} onChange={(e) => set(id, e.target.value)}>
-          <option value="">{f.blank || 'Select…'}</option>
-          {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
+          <option value="">{f.blank ? t(f.blank) : t('reg.blank.default')}</option>
+          {f.options.map((o) => <option key={o} value={o}>{tr(`opt.${o}`, o)}</option>)}
         </select>
       );
     } else if (f.kind === 'password') {
@@ -331,7 +345,7 @@ export default function Register() {
             className={`${cls} has-toggle`}
             type={showPw[id] ? 'text' : 'password'}
             autoComplete="new-password"
-            placeholder={f.ph}
+            placeholder={f.ph ? t(f.ph) : undefined}
             value={form[id] || ''}
             onChange={(e) => set(id, e.target.value)}
           />
@@ -339,7 +353,7 @@ export default function Register() {
             type="button"
             className="rg-eye"
             onClick={() => setShowPw((s) => ({ ...s, [id]: !s[id] }))}
-            aria-label={showPw[id] ? 'Hide password' : 'Show password'}
+            aria-label={showPw[id] ? t('login.hidePassword') : t('login.showPassword')}
           >
             <EyeIcon off={!!showPw[id]} />
           </button>
@@ -352,10 +366,10 @@ export default function Register() {
           className={cls}
           type={f.type || 'text'}
           inputMode={f.inputMode}
-          placeholder={f.ph}
+          placeholder={f.ph ? t(f.ph) : undefined}
           maxLength={f.max}
           readOnly={Boolean(f.fixed)}
-          value={f.fixed ?? (form[id] || '')}
+          value={f.fixedKey ? t(f.fixedKey) : (form[id] || '')}
           onChange={(e) => set(id, f.inputMode === 'numeric' ? e.target.value.replace(/\D/g, '') : e.target.value)}
         />
       );
@@ -364,48 +378,53 @@ export default function Register() {
     return (
       <div key={id} className={`rg-field span-${f.span || 1}`}>
         <label htmlFor={id}>
-          {f.label}
+          {t(f.label)}
           {required && <span className="rg-req"> *</span>}
         </label>
         {control}
-        {err && <div className="rg-error">{err}</div>}
+        {err && <div className="rg-error">{errText(err)}</div>}
       </div>
     );
   }
 
   const doneMessage =
     done === 'staff'
-      ? 'Your staff account is awaiting approval by the infirmary administrator. You can sign in once it is approved.'
+      ? t('reg.doneStaff')
       : needsProof
-      ? 'You can sign in now. The infirmary staff will review your uploaded document to confirm you are an MSUN student. MSUN student benefits apply once you are verified.'
-      : 'You can now sign in with your email and password.';
+      ? t('reg.doneProof')
+      : t('reg.doneDefault');
 
   const triggerText = !role
-    ? 'Select role'
+    ? t('reg.selectRole')
     : isStudent
-    ? `${GROUPS[group].label} · ${ROLE_LABEL[role]}${level ? ` · ${LEVELS[level]}` : ''}`
-    : `${GROUPS[group].label} · ${ROLE_LABEL[role]}`;
+    ? `${t(GROUPS[group].labelKey)} · ${t(`role.${role}`)}${level ? ` · ${LEVELS[level]}` : ''}`
+    : `${t(GROUPS[group].labelKey)} · ${t(`role.${role}`)}`;
 
   return (
     <div className="rg-page">
       <div className="rg-wrap">
-        <h1 className="rg-title">Register Account</h1>
-        <p className="rg-sub">Choose your role and fill in the required information.</p>
+        {/* Language selector */}
+        <div className="rg-lang">
+          <LanguageSwitcher />
+        </div>
+
+        <h1 className="rg-title">{t('reg.title')}</h1>
+        <p className="rg-sub">{t('reg.sub')}</p>
 
         <div className="rg-card">
           {done ? (
             <div className="rg-done">
-              <h2>Account created!</h2>
+              <h2>{t('reg.doneTitle')}</h2>
               <p>{doneMessage}</p>
-              <Link to="/" className="rg-btn rg-btn-primary">Go to Login</Link>
+              <Link to="/" className="rg-btn rg-btn-primary">{t('reg.goLogin')}</Link>
             </div>
           ) : (
             <form onSubmit={handleSubmit} noValidate>
-              {formError && <div className="rg-alert" role="alert">{formError}</div>}
+              {formError && <div className="rg-alert" role="alert">{t(formError)}</div>}
 
               {/* ----- "I am a" dropdown: Group > Role > (Student) School ----- */}
               <div className="rg-field rg-role" ref={menuRef}>
-                <label>I am a <span className="rg-req">*</span></label>
+                <label>{t('reg.iAm')} <span className="rg-req">*</span></label>
                 <button
                   type="button"
                   className={`rg-input rg-trigger ${errors.role ? 'error' : ''}`}
@@ -423,7 +442,7 @@ export default function Register() {
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
-                {errors.role && <div className="rg-error">{errors.role}</div>}
+                {errors.role && <div className="rg-error">{errText(errors.role)}</div>}
 
                 {menuOpen && (
                   <div className="rg-menu" role="listbox">
@@ -436,7 +455,7 @@ export default function Register() {
                           onMouseEnter={() => { setActiveGroup(key); setLevelMenuOpen(false); }}
                           onClick={() => { setActiveGroup(key); setLevelMenuOpen(false); }}
                         >
-                          <span>{g.label}</span>
+                          <span>{t(g.labelKey)}</span>
                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d="m9 6 6 6-6 6" />
                           </svg>
@@ -446,9 +465,10 @@ export default function Register() {
 
                     <div className="rg-submenu">
                       <div className="rg-submenu-title">
-                        {activeGroup === 'patient' ? 'Patient roles' : 'Infirmary staff roles'}
+                        {activeGroup === 'patient' ? t('reg.patientRoles') : t('reg.staffRoles')}
                       </div>
-                      {GROUPS[activeGroup].roles.map(([value, label]) => {
+                      {GROUPS[activeGroup].roles.map((value) => {
+                        const label = t(`role.${value}`);
                         // Student opens the third box instead of being picked right away
                         if (value === 'student') {
                           return (
@@ -467,7 +487,7 @@ export default function Register() {
 
                               {levelMenuOpen && (
                                 <div className="rg-submenu rg-submenu-2">
-                                  <div className="rg-submenu-title">School</div>
+                                  <div className="rg-submenu-title">{t('reg.school')}</div>
                                   {Object.entries(LEVELS).map(([lv, lvLabel]) => (
                                     <button
                                       key={lv}
@@ -505,12 +525,10 @@ export default function Register() {
                 <div className="rg-empty">
                   <span className="rg-empty-icon"><UserPlusIcon size={22} /></span>
                   <strong>
-                    {isStudent ? 'Choose MSUN College or MSUN IDS to continue' : 'Choose your role to see the registration form'}
+                    {isStudent ? t('reg.emptyStudentTitle') : t('reg.emptyTitle')}
                   </strong>
                   <span>
-                    {isStudent
-                      ? 'MSUN College and MSUN IDS students register here.'
-                      : 'Patients can register as a Student, Employee or Outsider. Infirmary staff register as a Doctor, Dentist, Nurse or Clerk.'}
+                    {isStudent ? t('reg.emptyStudentText') : t('reg.emptyText')}
                   </span>
                 </div>
               ) : (
@@ -526,8 +544,8 @@ export default function Register() {
                         }}
                       />
                       <span>
-                        <strong>I am a new student (freshman)</strong>
-                        I do not have a university email or student ID yet. I will upload my COR instead.
+                        <strong>{t('reg.newStudentTitle')}</strong>
+                        {t('reg.newStudentText')}
                       </span>
                     </label>
                   )}
@@ -536,18 +554,18 @@ export default function Register() {
                   {collegeNew && (
                     <div className="rg-field">
                       <label htmlFor="proof">
-                        Upload your COR (Certificate of Registration)
+                        {t('reg.uploadCor')}
                         <span className="rg-req"> *</span>
                       </label>
                       <label htmlFor="proof" className={`rg-upload ${errors.proof ? 'error' : ''}`}>
                         <input id="proof" type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={handleProof} />
                         <FileIcon size={16} />
-                        <span>{proof ? proof.name : `Click to choose a file (PDF, JPG or PNG, max ${maxProofMB} MB)`}</span>
+                        <span>{proof ? proof.name : t('reg.uploadChoose', { mb: maxProofMB })}</span>
                       </label>
-                      {errors.proof && <div className="rg-error">{errors.proof}</div>}
+                      {errors.proof && <div className="rg-error">{errText(errors.proof)}</div>}
                       <div className="rg-note rg-note-info rg-note-tight">
                         <InfoIcon size={15} />
-                        The infirmary staff will check your COR to confirm that you are an MSUN student.
+                        {t('reg.corNote')}
                       </div>
                     </div>
                   )}
@@ -558,24 +576,24 @@ export default function Register() {
                   {secondary && (
                     <div className="rg-proof">
                       <label htmlFor="proof" className="rg-proof-title">
-                        Proof of Current Enrollment (MSUN-IDS)<span className="rg-req"> *</span>
+                        {t('reg.proofTitle')}<span className="rg-req"> *</span>
                       </label>
                       <p className="rg-proof-desc">
-                        Upload any official document confirming your enrollment at MSUN Integrated Developmental School.
+                        {t('reg.proofDesc')}
                       </p>
                       <label htmlFor="proof" className={`rg-upload rg-upload-lg ${errors.proof ? 'error' : ''}`}>
                         <input id="proof" type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={handleProof} />
                         <FileIcon size={22} />
-                        <strong>{proof ? proof.name : 'Click to upload a document'}</strong>
-                        <small>PDF, JPG or PNG · Maximum {maxProofMB} MB</small>
+                        <strong>{proof ? proof.name : t('reg.proofUpload')}</strong>
+                        <small>{t('reg.proofSmall', { mb: maxProofMB })}</small>
                       </label>
-                      {errors.proof && <div className="rg-error">{errors.proof}</div>}
+                      {errors.proof && <div className="rg-error">{errText(errors.proof)}</div>}
 
                       <div className="rg-accepted">
-                        <strong>Accepted documents:</strong>
+                        <strong>{t('reg.accepted')}</strong>
                         <div className="rg-accepted-cols">
-                          <ul>{ACCEPTED_DOCS_LEFT.map((d) => <li key={d}>{d}</li>)}</ul>
-                          <ul>{ACCEPTED_DOCS_RIGHT.map((d) => <li key={d}>{d}</li>)}</ul>
+                          <ul>{ACCEPTED_DOCS_LEFT.map((d) => <li key={d}>{t(d)}</li>)}</ul>
+                          <ul>{ACCEPTED_DOCS_RIGHT.map((d) => <li key={d}>{t(d)}</li>)}</ul>
                         </div>
                       </div>
                     </div>
@@ -589,23 +607,23 @@ export default function Register() {
                   <label className="rg-check rg-check-inline">
                     <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
                     <span>
-                      I agree to the <strong>Data Privacy Notice</strong>{' '}
+                      {t('reg.agreePrefix')} <strong>{t('reg.agreeLink')}</strong>{' '}
                       <span className="rg-req">*</span>
                     </span>
                   </label>
-                  {errors.agree && <div className="rg-error">{errors.agree}</div>}
+                  {errors.agree && <div className="rg-error">{errText(errors.agree)}</div>}
                 </div>
                 <div className="rg-actions">
-                  <button type="button" className="rg-btn rg-btn-ghost" onClick={() => navigate('/')}>Cancel</button>
+                  <button type="button" className="rg-btn rg-btn-ghost" onClick={() => navigate('/')}>{t('common.cancel')}</button>
                   <button type="submit" className="rg-btn rg-btn-primary">
                     <UserPlusIcon size={16} />
-                    Register Account
+                    {t('reg.submit')}
                   </button>
                 </div>
               </div>
 
               <p className="rg-login">
-                Already have an account? <Link to="/">Login</Link>
+                {t('reg.haveAccount')} <Link to="/">{t('reg.login')}</Link>
               </p>
             </form>
           )}

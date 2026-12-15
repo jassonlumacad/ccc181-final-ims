@@ -1,29 +1,39 @@
 import { useNavigate, Link } from 'react-router-dom';
 import { getAppointments, toTime } from '../data/appointmentStore';
+import { useLanguage } from '../i18n/LanguageContext';
 
 function StatusBadge({ status }) {
-  return <span className={`badge badge-${status.toLowerCase()}`}>{status}</span>;
+  const { t } = useLanguage();
+  const key = `status.${String(status).toLowerCase()}`;
+  const label = t(key);
+  // The CSS class still uses the original English status, so styling is unchanged
+  return (
+    <span className={`badge badge-${status.toLowerCase()}`}>
+      {label !== key ? label : status}
+    </span>
+  );
 }
 
-function formatYear(y) {
+function formatYear(y, t) {
   if (y === undefined || y === null || y === '') return '';
   const s = String(y).trim();
   if (!/^\d+$/.test(s)) return s;
   const n = Number(s);
   const suffix = n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th';
-  return `${n}${suffix} Year`;
+  return t('dash.year', { n, suffix });
 }
 
 export default function PatientDashboard() {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem('user') || 'null') || {};
-  const firstName = user?.firstName || user?.name?.split(' ')[0] || 'Patient';
+  const firstName = user?.firstName || user?.name?.split(' ')[0] || t('nav.patient');
 
   const lastName = user?.lastName || user?.name?.split(' ').slice(1).pop() || '';
   const initials = ((firstName?.[0] || '') + (lastName?.[0] || '')).toUpperCase() || 'P';
 
   const course = user?.course || user?.program;
-  const year = formatYear(user?.yearLevel || user?.year);
+  const year = formatYear(user?.yearLevel || user?.year, t);
   const courseYear = [course, year].filter(Boolean).join(' · ');
 
   const all = getAppointments();
@@ -46,16 +56,16 @@ export default function PatientDashboard() {
     <div className="page page-wide">
       {/* Welcome Hero */}
       <div className="hero">
-        <Link to="/patient/profile" className="hero-avatar hero-avatar-link" aria-label="Open my profile">
+        <Link to="/patient/profile" className="hero-avatar hero-avatar-link" aria-label={t('dash.openProfile')}>
           {initials}
         </Link>
         <div className="hero-text">
-          <h2 className="welcome">Welcome, {firstName}</h2>
+          <h2 className="welcome">{t('dash.welcome', { name: firstName })}</h2>
           {courseYear && <p className="hero-meta">{courseYear}</p>}
-          <p className="hero-sub">Your appointments at a glance</p>
+          <p className="hero-sub">{t('dash.sub')}</p>
         </div>
         <button className="btn btn-primary hero-btn" onClick={() => navigate('/patient/book')}>
-          Book Appointment
+          {t('dash.book')}
         </button>
       </div>
 
@@ -63,7 +73,7 @@ export default function PatientDashboard() {
         {/* Next Appointment */}
         <div className={`card next-card ${next?.status === 'Pending' ? 'is-pending' : ''}`}>
           <div className="card-row">
-            <strong>Next Appointment</strong>
+            <strong>{t('dash.next')}</strong>
             {next && <StatusBadge status={next.status} />}
           </div>
 
@@ -75,27 +85,27 @@ export default function PatientDashboard() {
                   <strong>{day}</strong>
                 </div>
                 <div>
-                  <div className="muted-small">Purpose</div>
+                  <div className="muted-small">{t('dash.purpose')}</div>
                   <div className="bold">{next.purpose}</div>
                   <div className="muted-small">{next.time}</div>
-                  <div className="muted-small">Ref: {next.ref}</div>
+                  <div className="muted-small">{t('dash.ref', { ref: next.ref })}</div>
                 </div>
               </div>
               <div className="btn-pair">
                 <button className="btn btn-outline" onClick={() => navigate('/patient/history')}>
-                  View
+                  {t('dash.view')}
                 </button>
                 <button className="btn btn-outline" onClick={() => navigate('/patient/history')}>
-                  Cancel
+                  {t('dash.cancel')}
                 </button>
               </div>
             </>
           ) : (
             <div className="empty">
               <div className="empty-icon">📅</div>
-              <p className="muted-small">You have no upcoming appointments.</p>
+              <p className="muted-small">{t('dash.noUpcoming')}</p>
               <button className="btn btn-outline" onClick={() => navigate('/patient/book')}>
-                Book an Appointment
+                {t('dash.bookAnAppointment')}
               </button>
             </div>
           )}
@@ -104,21 +114,21 @@ export default function PatientDashboard() {
         {/* Recent Appointments */}
         <div className="card">
           <div className="card-row">
-            <strong>Recent Appointments</strong>
+            <strong>{t('dash.recent')}</strong>
             <Link to="/patient/history" className="link">
-              View all
+              {t('dash.viewAll')}
             </Link>
           </div>
 
           {recent.length === 0 ? (
-            <p className="muted-small">No recent appointments yet.</p>
+            <p className="muted-small">{t('dash.noRecent')}</p>
           ) : (
             <table className="recent-table">
               <thead>
                 <tr>
-                  <th>Purpose</th>
-                  <th>Date</th>
-                  <th>Status</th>
+                  <th>{t('dash.colPurpose')}</th>
+                  <th>{t('dash.colDate')}</th>
+                  <th>{t('dash.colStatus')}</th>
                 </tr>
               </thead>
               <tbody>

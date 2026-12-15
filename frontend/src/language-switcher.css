@@ -1,0 +1,76 @@
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 8px;
+  border: 1px solid var(--border, #d3e0d9);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--green-700, #1f6b4f);
+}
+
+.lang-switch-btn {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.lang-switch-btn:hover {
+  background: var(--green-100, #eef6f1);
+}
+
+.lang-switch-btn.active {
+  background: var(--green-700, #1f6b4f);
+  color: #fff;
+}
+
+/* Login page: top of the form side, left of the Help button */
+.lang-switch--floating {
+  position: absolute;
+  top: 16px;
+  right: 124px;
+  z-index: 5;
+}
+
+/* Register page: right-aligned above the title */
+.rg-lang {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+/* Header component (Forgot Password page) */
+.app-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+/* Patient header: groups the switcher and the user menu on the right */
+.ps-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .lang-switch--floating {
+    right: 104px;
+  }
+  /* on phones the patient switcher lives in the drawer instead */
+  .ps-header-right .lang-switch {
+    display: none;
+  }
+}
+
+.drawer-lang {
+  padding: 12px 16px;
+}
