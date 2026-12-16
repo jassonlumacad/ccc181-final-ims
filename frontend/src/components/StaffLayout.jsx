@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { NavLink, Link, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Link, Outlet, useNavigate, useMatch } from 'react-router-dom';
 import logo from '../assets/logo.jpg';
 import Icon from './Icon';
 import Modal from './Modal';
@@ -8,6 +8,8 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { nameOf } from '../data/dentalData';
 import '../dentist.css';
 import '../clerk.css';
+import '../nurse.css';
+import { getNewAppointmentKeys, markAppointmentSeen } from '../data/appointmentStore';
 
 /* One layout for every staff side (dentist, clerk, nurse, physician).
    role = "dentist" | "clerk" | "nurse" | "doctor", base = "/dentist" | "/clerk" | ..., profileKey = translation key for the sidebar name */
@@ -17,6 +19,27 @@ export default function StaffLayout({ role, base, profileKey }) {
   const [showLogout, setShowLogout] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
+  const [, setTick] = useState(0); // bump to redraw the badge
+
+  // Opening an appointment's details marks it as seen (nurse only)
+  const opened = useMatch(`${base}/appointments/:email/:id/*`);
+  const openedEmail = opened?.params.email;
+  const openedId = opened?.params.id;
+
+  useEffect(() => {
+    if (!['nurse', 'dentist'].includes(role) || !openedId) return;
+    markAppointmentSeen(openedEmail, openedId, role);
+    setTick((n) => n + 1);
+  }, [role, openedEmail, openedId]);
+
+  // Redraw when a booking is made in another tab of this browser
+  useEffect(() => {
+    const refresh = () => setTick((n) => n + 1);
+    window.addEventListener('storage', refresh);
+    return () => window.removeEventListener('storage', refresh);
+  }, []);
+
+  const newCount = ['nurse', 'dentist'].includes(role) ? getNewAppointmentKeys(role).size : 0;
 
   const links = [
     { to: `${base}/dashboard`, key: 'dn.home', icon: 'home' },
@@ -142,6 +165,9 @@ export default function StaffLayout({ role, base, profileKey }) {
               <NavLink key={l.to} to={l.to} className={navClass}>
                 <Icon name={l.icon} size={16} />
                 {t(l.key)}
+                {l.key === 'dn.appointments' && newCount > 0 && (
+                  <span className="nu-badge">{newCount > 99 ? '99+' : newCount}</span>
+                )}
               </NavLink>
             ))}
           </nav>

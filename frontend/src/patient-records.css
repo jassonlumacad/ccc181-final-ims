@@ -34,10 +34,90 @@
 .rec-paper h4 { background: #dcebe3; padding: 4px 8px; margin: 12px 0 6px; }
 .rec-paper p { margin: 0 0 4px; overflow-wrap: anywhere; }
 
+/* ===== Consultation Details (Figma) ===== */
+.ps-main .page.rd-page { padding: 24px 32px 48px; }
+.rd-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
+.rd-left { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+.rd-card {
+  background: #fff; border: 1px solid #dfe8e3; border-radius: 14px;
+  padding: 16px 18px; box-shadow: 0 1px 3px rgba(23, 76, 60, 0.04);
+}
+.rd-card-title {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding-bottom: 8px;
+  border-bottom: 1px solid #e8eeea; font-size: 13px; font-weight: 700; color: #26332e;
+}
+.rd-card-title svg { color: #256b55; flex-shrink: 0; }
+
+/* Patient card */
+.rd-patient { position: relative; }
+.rd-active {
+  position: absolute; top: 12px; right: 14px; padding: 3px 10px; border-radius: 999px;
+  background: #d6e6e0; color: #174c3c; font-size: 10px; font-weight: 700;
+}
+.rd-patient-top { display: flex; gap: 14px; align-items: center; padding-top: 14px; }
+.rd-avatar {
+  width: 56px; height: 56px; border-radius: 50%; background: #d6e6e0; color: #256b55;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.rd-patient h2 { margin: 0 0 2px; font-size: 17px; font-weight: 700; color: #26332e; }
+.rd-patient p { margin: 0; font-size: 11px; color: #6b7a73; line-height: 1.5; }
+.rd-when {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px;
+  padding-top: 12px; border-top: 1px solid #e8eeea;
+}
+.rd-when > div { display: flex; align-items: center; gap: 8px; color: #256b55; }
+.rd-when span { display: flex; flex-direction: column; }
+.rd-when small { font-size: 10px; color: #6b7a73; }
+.rd-when strong { font-size: 12px; color: #26332e; }
+
+/* Label on top, value under it */
+.rd-stack { display: flex; flex-direction: column; margin-bottom: 10px; }
+.rd-stack span { font-size: 10px; color: #6b7a73; }
+.rd-stack strong { font-size: 13px; font-weight: 700; color: #26332e; overflow-wrap: anywhere; }
+.rd-text { margin: 0; font-size: 13px; font-weight: 700; color: #26332e; overflow-wrap: anywhere; }
+
+/* Big Consultation Details card */
+.rd-main {
+  background: #fff; border: 1px solid #dfe8e3; border-radius: 14px;
+  padding: 16px 18px 18px; box-shadow: 0 1px 3px rgba(23, 76, 60, 0.04); min-width: 0;
+}
+.rd-main-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.rd-main-head h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; font-size: 16px; font-weight: 700; color: #17483a; }
+.rd-main-head p { margin: 0; font-size: 10px; color: #6b7a73; }
+.rd-head-btns { display: flex; gap: 8px; }
+.rd-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 9px;
+  border: 1.5px solid #174c3c; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.rd-btn.outline { background: #fff; color: #174c3c; }
+.rd-btn.outline:hover { background: #eef5f1; }
+.rd-btn.solid { background: #174c3c; color: #fff; }
+.rd-btn.solid:hover { background: #1d5a45; }
+
+.rd-main .rd-inner { margin-bottom: 12px; box-shadow: none; }
+.rd-main .rd-inner:last-child { margin-bottom: 0; }
+.rd-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+.rd-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.rd-pair .rd-inner { margin-bottom: 0; }
+
+/* Label left, value right */
+.rd-line { display: grid; grid-template-columns: 90px 1fr; gap: 8px; padding: 3px 0; font-size: 11px; }
+.rd-line span { color: #6b7a73; }
+.rd-line strong { font-weight: 700; color: #26332e; overflow-wrap: anywhere; }
+.rd-strong { margin: 0 0 4px; font-size: 12px; font-weight: 700; color: #26332e; overflow-wrap: anywhere; }
+.rd-pre { white-space: pre-line; }
+
+@media (max-width: 1100px) {
+  .rd-layout { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 900px) {
   .rec-item, .rec-grid, .rec-form { grid-template-columns: 1fr; }
   .rec-files { border-left: 0; padding-left: 0; }
   .rec-paper { padding: 16px; }
+  .ps-main .page.rd-page { padding: 22px 16px 90px; }
+  .rd-two, .rd-pair { grid-template-columns: 1fr; }
 }
 
 /* Print only the consultation form */

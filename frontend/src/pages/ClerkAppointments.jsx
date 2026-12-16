@@ -7,7 +7,7 @@ import { formatDate, fromISODate, getAllAppointments } from '../data/appointment
 import { accountByEmail, nameOf, typeOf, idOf, stampOf } from '../data/dentalData';
 import { PURPOSES, VISIT_KEY } from '../data/staffData';
 import { useLanguage } from '../i18n/LanguageContext';
-import { tPurpose, tStatus, tDate } from '../i18n/helpers';
+import { tPurpose, tDate } from '../i18n/helpers';
 
 const PAGE_SIZE = 6;
 // "Other" is free text, so it can't be a filter
@@ -202,7 +202,7 @@ export default function ClerkAppointments() {
             <button
               key={`${a.email}-${a.id}`}
               type="button"
-              className="dn-row"
+              className="dn-row ck-row"
               onClick={() => navigate(`/clerk/appointments/${encodeURIComponent(a.email)}/${a.id}`)}
             >
               <span className="dn-avatar"><Icon name="user" size={16} /></span>
@@ -213,9 +213,14 @@ export default function ClerkAppointments() {
                   {a.walkIn && ` · ${t(VISIT_KEY[a.visitType] || 'ck.visit.walkin')}`}
                 </small>
               </span>
-              <span className="dn-row-when">{tDate(lang, a.date)} | {a.time}</span>
-              <span className="dn-row-what">{tPurpose(t, a.purpose)}</span>
-              <span className={`badge badge-${a.status.toLowerCase()}`}>{tStatus(t, a.status)}</span>
+              <span className="dn-row-when ck-iconcell">
+                <Icon name="calendar" size={15} />
+                {tDate(lang, a.date)} | {a.time}
+              </span>
+              <span className="dn-row-what ck-iconcell">
+                <Icon name="stethoscope" size={15} />
+                {tPurpose(t, a.purpose)}
+              </span>
               <span className="dn-chev">›</span>
             </button>
           ))}

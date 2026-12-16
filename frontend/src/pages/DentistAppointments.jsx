@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon';
 import DentistPager from '../components/DentistPager';
-import { fromISODate } from '../data/appointmentStore';
+import { fromISODate, getNewAppointmentKeys, apptKey } from '../data/appointmentStore';
 import {
   DENTAL_SERVICES, getDentalAppointments, accountByEmail, nameOf, typeOf, idOf, stampOf,
 } from '../data/dentalData';
 import { useLanguage } from '../i18n/LanguageContext';
 import { tPurpose, tStatus, tDate } from '../i18n/helpers';
+import '../nurse.css';
 
 const PAGE_SIZE = 6;
 
@@ -19,6 +20,8 @@ export default function DentistAppointments() {
   const [purpose, setPurpose] = useState('all');
   const [date, setDate] = useState(''); // yyyy-mm-dd
   const [page, setPage] = useState(1);
+  const [newOnly, setNewOnly] = useState(false);
+  const newKeys = getNewAppointmentKeys('dentist');
 
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
@@ -34,6 +37,7 @@ export default function DentistAppointments() {
       if (type !== 'all' && typeOf(acc) !== type) return false;
       if (purpose !== 'all' && !String(a.purpose).includes(purpose)) return false;
       if (dateStr && a.date !== dateStr) return false;
+      if (newOnly && !newKeys.has(apptKey(a))) return false;
       return true;
     });
 
@@ -58,6 +62,19 @@ export default function DentistAppointments() {
       <p className="dn-sub">{t('dn.apptSub')}</p>
 
       <div className="dn-filters">
+        {(newKeys.size > 0 || newOnly) && (
+          <button
+            type="button"
+            className={`ph-tab ${newOnly ? 'active' : ''}`}
+            aria-pressed={newOnly}
+            onClick={() => {
+              setNewOnly((v) => !v);
+              setPage(1);
+            }}
+          >
+            {t('nu.new')} ({newKeys.size})
+          </button>
+        )}
         <div className="dn-search">
           <Icon name="user" size={15} />
           <input type="search" placeholder={t('dn.search')} value={search} onChange={reset(setSearch)} />
@@ -94,7 +111,10 @@ export default function DentistAppointments() {
             >
               <span className="dn-avatar"><Icon name="user" size={16} /></span>
               <span className="dn-row-name">
-                <strong>{nameOf(acc, a.email)}</strong>
+                <strong>
+                  {nameOf(acc, a.email)}
+                  {newKeys.has(apptKey(a)) && <span className="nu-new">{t('nu.new')}</span>}
+                </strong>
                 <small>{t(`role.${typeOf(acc)}`)}</small>
               </span>
               <span className="dn-row-when">{tDate(lang, a.date)} | {a.time}</span>

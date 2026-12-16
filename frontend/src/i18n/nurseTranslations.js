@@ -16,6 +16,7 @@ export const nurseEn = {
   /* Appointments */
   'nu.apptTitle': 'Appointment Management',
   'nu.today': 'Today',
+  'nu.new': 'New',
   'nu.noAppts': 'No appointments found.',
   'nu.patientType': 'Patient Type',
   'nu.allPurpose': 'All Purpose',
@@ -151,6 +152,7 @@ export const nurseTl = {
   /* Appointments */
   'nu.apptTitle': 'Pamamahala ng Appointment',
   'nu.today': 'Ngayon',
+  'nu.new': 'Bago',
   'nu.noAppts': 'Walang nahanap na appointment.',
   'nu.patientType': 'Uri ng Pasyente',
   'nu.allPurpose': 'Lahat ng Dahilan',

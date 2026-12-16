@@ -2,18 +2,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import { getAppointments, toTime } from '../data/appointmentStore';
 import { useLanguage } from '../i18n/LanguageContext';
 
-function StatusBadge({ status }) {
-  const { t } = useLanguage();
-  const key = `status.${String(status).toLowerCase()}`;
-  const label = t(key);
-  // The CSS class still uses the original English status, so styling is unchanged
-  return (
-    <span className={`badge badge-${status.toLowerCase()}`}>
-      {label !== key ? label : status}
-    </span>
-  );
-}
-
 function formatYear(y, t) {
   if (y === undefined || y === null || y === '') return '';
   const s = String(y).trim();
@@ -71,10 +59,9 @@ export default function PatientDashboard() {
 
       <div className="dash-grid">
         {/* Next Appointment */}
-        <div className={`card next-card ${next?.status === 'Pending' ? 'is-pending' : ''}`}>
+        <div className="card next-card">
           <div className="card-row">
             <strong>{t('dash.next')}</strong>
-            {next && <StatusBadge status={next.status} />}
           </div>
 
           {next ? (
@@ -128,7 +115,6 @@ export default function PatientDashboard() {
                 <tr>
                   <th>{t('dash.colPurpose')}</th>
                   <th>{t('dash.colDate')}</th>
-                  <th>{t('dash.colStatus')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -136,9 +122,6 @@ export default function PatientDashboard() {
                   <tr key={a.id}>
                     <td>{a.purpose}</td>
                     <td>{a.date}</td>
-                    <td>
-                      <StatusBadge status={a.status} />
-                    </td>
                   </tr>
                 ))}
               </tbody>

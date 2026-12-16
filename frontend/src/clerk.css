@@ -103,6 +103,23 @@
 .ck-cancel-btn { width: 100%; padding: 11px; border: 1px solid #dfe8e3; border-radius: 8px; background: #fff; font: inherit; font-size: 12px; font-weight: 600; color: #3c4a44; cursor: pointer; }
 .ck-cancel-btn:hover { background: #f4f9f6; }
 
+/* ---------- Appointment rows without a status badge ---------- */
+.dn-row.ck-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr) auto;
+  align-items: center;
+  column-gap: 14px;
+  text-align: left;
+}
+.ck-row .dn-chev { justify-self: end; }
+
 @media (max-width: 900px) {
   .ck-quick3, .ck-update { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 700px) {
+  .dn-row.ck-row { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 4px; }
+  .ck-row .dn-avatar { grid-column: 1; grid-row: 1 / span 3; }
+  .ck-row .dn-row-name, .ck-row .dn-row-when, .ck-row .dn-row-what { grid-column: 2; }
+  .ck-row .dn-chev { grid-column: 3; grid-row: 1 / span 3; }
 }
