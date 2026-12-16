@@ -115,6 +115,8 @@ export const dentalEn = {
   'dn.patientId': 'Patient ID',
   'dn.course': 'Course / Department',
   'dn.patientNotFound': 'Patient not found.',
+  'lab.uploadedOn': 'Uploaded on {date} · {size}',
+  'lab.unavailable': 'This file is not available. Files uploaded before this update were not saved, so please ask the patient to upload it again.',
 };
 
 export const dentalTl = {
@@ -234,4 +236,6 @@ export const dentalTl = {
   'dn.patientId': 'ID ng Pasyente',
   'dn.course': 'Kurso / Departamento',
   'dn.patientNotFound': 'Hindi nahanap ang pasyente.',
+  'lab.uploadedOn': 'Na-upload noong {date} · {size}',
+  'lab.unavailable': 'Hindi available ang file na ito. Ang mga file na na-upload bago ang update na ito ay hindi na-save, kaya pakisabihan ang pasyente na mag-upload muli.',
 };

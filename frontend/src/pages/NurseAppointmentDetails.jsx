@@ -1,20 +1,14 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Icon from '../components/Icon';
+import LabFileCard from '../components/LabFileCard';
 import { getAllAppointments, getConsultation } from '../data/appointmentStore';
 import { accountByEmail, nameOf, typeOf, idOf, courseOf, yearOf } from '../data/dentalData';
 import { VISIT_KEY } from '../data/staffData';
 import { useLanguage } from '../i18n/LanguageContext';
 import { tPurpose, tStatus, tDate, trOr } from '../i18n/helpers';
 
-
 const findAppt = (email, id) =>
   getAllAppointments().find((a) => a.email === email && String(a.id) === String(id));
-
-function fmtSize(bytes) {
-  if (!bytes) return '';
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 export default function NurseAppointmentDetails() {
   const { t, lang } = useLanguage();
@@ -83,26 +77,7 @@ export default function NurseAppointmentDetails() {
         </div>
 
         <div className="dn-col">
-          <section className="dn-card">
-            <div className="dn-card-head">
-              <h2><Icon name="file" size={16} /> {t('dn.labTitle')}</h2>
-              {appt.labFile && <span className="dn-chip">{t('dn.uploaded')}</span>}
-            </div>
-            {appt.labFile ? (
-              <div className="dn-file">
-                <span className="dn-file-ic">{String(appt.labFile.name).split('.').pop().toUpperCase().slice(0, 4)}</span>
-                <div>
-                  <strong>{appt.labFile.name}</strong>
-                  <small>{fmtSize(appt.labFile.size)}</small>
-                </div>
-                <button type="button" className="dn-btn outline small" disabled title={t('dn.fileNotStored')}>
-                  {t('dn.viewFile')}
-                </button>
-              </div>
-            ) : (
-              <p className="dn-empty">{t('dn.noLab')}</p>
-            )}
-          </section>
+          <LabFileCard appt={appt} />
 
           <section className="dn-card">
             <div className="dn-card-head"><h2>{t('dn.notes')}</h2></div>

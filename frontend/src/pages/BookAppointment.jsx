@@ -7,6 +7,7 @@ import {
 } from '../data/appointmentStore';
 import { useLanguage } from '../i18n/LanguageContext';
 import { localeOf, tStatus, tPurpose, tDate } from '../i18n/helpers';
+import { saveFile } from '../data/fileStore';
 
 /* These values are what gets SAVED, so they stay in English.
    The text shown on screen is translated (see "purpose.*" and "service.*"). */
@@ -376,10 +377,10 @@ export default function BookAppointment() {
       return;
     }
     setUploadErr('');
-    setFile({ name: f.name, size: f.size });
+    setFile({ name: f.name, size: f.size, type: f.type, raw: f });
   }
 
-  function handleConfirmBooking() {
+  async function handleConfirmBooking() {
     const e = {};
     if (!purpose) e.purpose = 'book.errPurpose';
     if (purpose === 'Other' && !specifyPurpose.trim()) e.specify = 'book.errSpecify';
@@ -401,6 +402,19 @@ export default function BookAppointment() {
       return;
     }
 
+    // Keep the real file in the browser (IndexedDB) so staff can open it later
+    let labMeta = null;
+    if (file) {
+      labMeta = { name: file.name, size: file.size, type: file.type, uploadedAt: new Date().toISOString() };
+      const key = `lab-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      try {
+        await saveFile(key, file.raw);
+        labMeta.key = key;
+      } catch {
+        // The file could not be stored. Staff will still see its name and size.
+      }
+    }
+
     const list = getAppointments();
     const appt = {
       id: Date.now(),
@@ -414,7 +428,7 @@ export default function BookAppointment() {
       service: purpose === 'Dental Service' ? dentalService : '',
       previousVisit: purpose === 'Follow-up Check-up' ? previousVisit : '',
       notes: notes.trim(),
-      labFile: file, // file name and size only (the file itself is not stored)
+      labFile: labMeta, // name, size, type and the key of the saved file
       date: dateStr,
       time: slot.time,
       status: 'Pending',
