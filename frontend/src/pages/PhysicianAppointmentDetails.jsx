@@ -6,13 +6,9 @@ import { accountByEmail, savedProfile, nameOf, typeOf, idOf, courseOf, yearOf } 
 import { VISIT_KEY } from '../data/staffData';
 import { useLanguage } from '../i18n/LanguageContext';
 import { tPurpose, tStatus, tDate, trOr } from '../i18n/helpers';
-import '../nurse.css';
 
 const findAppt = (email, id) =>
   getAllAppointments().find((a) => a.email === email && String(a.id) === String(id));
-
-const noteStyle = { display: 'block', margin: 0, fontSize: 12, lineHeight: 1.5, color: '#6b7f76' };
-const avatarStyle = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 };
 
 export default function PhysicianAppointmentDetails() {
   const { t, lang } = useLanguage();
@@ -48,7 +44,7 @@ export default function PhysicianAppointmentDetails() {
       <div className="dn-two">
         <div className="dn-col">
           <section className="dn-card dn-person">
-            <span className="dn-avatar big" style={avatarStyle}><Icon name="user" size={28} /></span>
+            <span className="dn-avatar big"><Icon name="user" size={28} /></span>
             <div>
               <strong className="dn-person-name">{nameOf(p, email)}</strong>
               <span>{[idOf(p), t(`role.${typeOf(p)}`)].filter(Boolean).join(' • ')}</span>
@@ -85,19 +81,18 @@ export default function PhysicianAppointmentDetails() {
 
           <section className="dn-card">
             <div className="dn-card-head"><h2>{t('dn.actions')}</h2></div>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 14 }}>
+            <div className="dn-actions">
               <button
                 type="button"
                 className="dn-btn outline"
                 disabled={!ready}
-                style={{ position: 'static', margin: 0 }}
                 onClick={() => navigate(`/physician/appointments/${encodeURIComponent(email)}/${appt.id}/consultation`)}
               >
                 {t('ph.openForm')}
               </button>
-              {!ready && <span style={noteStyle}>{t('ph.formLocked')}</span>}
-              {ready && consult.finalized && <span style={noteStyle}>{t('ph.finalized')}</span>}
             </div>
+            {!ready && <p className="dn-sub">{t('ph.formLocked')}</p>}
+            {ready && consult.finalized && <p className="dn-sub">{t('ph.finalized')}</p>}
           </section>
         </div>
       </div>

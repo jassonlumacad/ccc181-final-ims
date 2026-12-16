@@ -335,3 +335,102 @@
   display: block;
   margin: 0;
 }
+
+/* ===== New appointment notifications ===== */
+.nu-badge {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: #c62828;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.nu-new {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fdecec;
+  color: #c62828;
+  font-size: 11px;
+  font-weight: 700;
+}
+/* ===== Staff bottom menu on phones ===== */
+@media (max-width: 768px) {
+  .dn-shell .dn-body { display: block; }
+  .dn-shell .dn-side { display: contents; }
+  .dn-shell .dn-profile,
+  .dn-shell .dn-side-bottom,
+  .dn-shell .dn-nav-label { display: none; }
+
+  .dn-shell .dn-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: row;
+    gap: 0;
+    margin: 0;
+    padding: 0 0 env(safe-area-inset-bottom, 0px);
+    overflow: visible;
+    background: #fff;
+    border-top: 1px solid #dbe7e1;
+  }
+
+  .dn-shell .dn-nav .dn-nav-item {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin: 0;
+    padding: 10px 2px;
+    border: 0;
+    border-top: 2px solid transparent;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+    font-size: 11px;
+    text-align: center;
+  }
+  .dn-shell .dn-nav .dn-nav-item.active {
+    border-top-color: #1a4a3c;
+    color: #1a4a3c;
+  }
+
+  .dn-shell .nu-badge {
+    position: absolute;
+    top: 4px;
+    left: calc(50% + 6px);
+    margin: 0;
+  }
+
+  .dn-shell .dn-main { padding-bottom: 84px; }
+}
+/* Nurse appointment details: keep the status note below the action button */
+.dn-card .dn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  float: none;
+  height: auto;
+  margin: 0 0 12px;
+}
+.dn-card .dn-actions + .dn-sub {
+  display: block;
+  clear: both;
+  position: static;
+  margin: 12px 0 0;
+  line-height: 1.5;
+}

@@ -168,3 +168,43 @@ export function saveConsultation(email, id, data) {
   all[`${email}:${id}`] = data;
   localStorage.setItem(CONSULT_KEY, JSON.stringify(all));
 }
+
+/* ===== Nurse: new appointment notifications ===== */
+const seenKey = (role) => `${role}SeenAppointments`;
+
+export const apptKey = (a) => `${a.email}:${a.id}`;
+
+function readSeen(role) {
+  try {
+    const list = JSON.parse(localStorage.getItem(seenKey(role)));
+    return Array.isArray(list) ? list : null;
+  } catch {
+    return null;
+  }
+}
+
+// Bookings the nurse hasn't opened yet
+export function getNewAppointmentKeys(role = 'nurse') {
+  const all = getAllAppointments();
+  const seen = readSeen(role);
+  if (!seen) {
+    // First run: treat the existing appointments as already seen
+    localStorage.setItem(seenKey(role), JSON.stringify(all.map(apptKey)));
+    return new Set();
+  }
+  const seenSet = new Set(seen);
+  return new Set(
+    all
+      .filter((a) => !a.walkIn && a.status !== 'Cancelled' && a.status !== 'Completed')
+      .filter((a) => role !== 'dentist' || String(a.purpose).startsWith('Dental'))
+      .map(apptKey)
+      .filter((k) => !seenSet.has(k))
+  );
+}
+
+export function markAppointmentSeen(email, id, role = 'nurse') {
+  const key = apptKey({ email, id });
+  if (getNewAppointmentKeys(role).has(key)) {
+    localStorage.setItem(seenKey(role), JSON.stringify([...readSeen(role), key]));
+  }
+}

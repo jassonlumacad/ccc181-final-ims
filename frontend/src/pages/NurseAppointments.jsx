@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon';
 import DentistPager from '../components/DentistPager';
-import { getAllAppointments } from '../data/appointmentStore';
+import { getAllAppointments, getNewAppointmentKeys, apptKey } from '../data/appointmentStore';
 import { accountByEmail, nameOf, typeOf, idOf, stampOf } from '../data/dentalData';
 import { PURPOSES, VISIT_KEY } from '../data/staffData';
 import { useLanguage } from '../i18n/LanguageContext';
 import { tPurpose, tDate } from '../i18n/helpers';
+import '../nurse.css';
 
 const PAGE_SIZE = 6;
 // "Other" is free text, so it can't be a filter
@@ -61,6 +62,8 @@ export default function NurseAppointments() {
   const [type, setType] = useState('all');
   const [purpose, setPurpose] = useState('all');
   const [page, setPage] = useState(1);
+  const [newOnly, setNewOnly] = useState(false);
+  const newKeys = getNewAppointmentKeys();
 
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
@@ -74,6 +77,7 @@ export default function NurseAppointments() {
       if (q && !name.includes(q) && !String(idOf(acc)).toLowerCase().includes(q) && !String(a.ref).toLowerCase().includes(q)) return false;
       if (type !== 'all' && typeOf(acc) !== type) return false;
       if (purpose !== 'all' && !String(a.purpose).startsWith(purpose)) return false;
+      if (newOnly && !newKeys.has(apptKey(a))) return false;
       return true;
     });
 
@@ -102,6 +106,19 @@ export default function NurseAppointments() {
       </div>
 
       <div className="dn-filters">
+        {(newKeys.size > 0 || newOnly) && (
+          <button
+            type="button"
+            className={`ph-tab ${newOnly ? 'active' : ''}`}
+            aria-pressed={newOnly}
+            onClick={() => {
+              setNewOnly((v) => !v);
+              setPage(1);
+            }}
+          >
+            {t('nu.new')} ({newKeys.size})
+          </button>
+        )}
         <div className="dn-search">
           <Icon name="user" size={15} />
           <input type="search" placeholder={t('dn.search')} value={search} onChange={reset(setSearch)} />
@@ -145,7 +162,10 @@ export default function NurseAppointments() {
             >
               <span className="dn-avatar"><Icon name="user" size={16} /></span>
               <span className="dn-row-name">
-                <strong>{nameOf(acc, a.email)}</strong>
+                <strong>
+                  {nameOf(acc, a.email)}
+                  {newKeys.has(apptKey(a)) && <span className="nu-new">{t('nu.new')}</span>}
+                </strong>
                 <small>
                   {t(`role.${typeOf(acc)}`)}
                   {a.walkIn && ` · ${t(VISIT_KEY[a.visitType] || 'ck.visit.walkin')}`}

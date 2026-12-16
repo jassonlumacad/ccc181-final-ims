@@ -275,13 +275,9 @@
   color: var(--ink);
 }
 
-/* Next Appointment: green accent (amber only while Pending) */
+/* Next Appointment: green accent */
 .ps-main .next-card {
   border-left: 4px solid var(--green-600);
-}
-
-.ps-main .next-card.is-pending {
-  border-left-color: #e6a23c;
 }
 
 .ps-main .next-body {
@@ -309,15 +305,6 @@
   font-size: 22px;
   font-weight: 700;
   color: var(--ink);
-}
-
-.ps-main .next-card.is-pending .date-box {
-  background: #fdf0d5;
-  color: #b7791f;
-}
-
-.ps-main .next-card.is-pending .date-box strong {
-  color: #b7791f;
 }
 
 .ps-main .muted-small {
@@ -378,6 +365,12 @@
   padding: 14px 12px;
   color: var(--ink);
   border-bottom: 1px solid var(--green-50);
+}
+
+/* Date is the last column now, so right-align it like the Figma */
+.ps-main .recent-table th:last-child,
+.ps-main .recent-table td:last-child {
+  text-align: right;
 }
 
 /* ===== RESPONSIVE ===== */

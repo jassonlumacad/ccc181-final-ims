@@ -55,6 +55,9 @@ export default function StaffPatients({ base, titleKey, dentalOnly = false }) {
 
   const open = (email) => navigate(`${base}/patients/${encodeURIComponent(email)}`);
 
+  // Column header that also covers year / grade level
+  const courseHeader = lang === 'tl' ? 'Kurso / Departamento / Antas' : 'Course / Department / Year Level';
+
   return (
     <div className="dn-page">
       <h1 className="dn-title">{t(titleKey)}</h1>
@@ -87,7 +90,7 @@ export default function StaffPatients({ base, titleKey, dentalOnly = false }) {
                 <th>{t('dn.colId')}</th>
                 <th>{t('dn.colName')}</th>
                 <th>{t('dn.colType')}</th>
-                <th>{t('dn.colCourse')}</th>
+                <th>{courseHeader}</th>
                 <th>{t('dn.colLast')}</th>
                 <th aria-hidden="true" />
               </tr>

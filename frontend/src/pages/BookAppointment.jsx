@@ -380,6 +380,14 @@ export default function BookAppointment() {
     setFile({ name: f.name, size: f.size, type: f.type, raw: f });
   }
 
+  // Opens the picked file in a new tab so the patient can double-check it before booking
+  function viewSelectedFile() {
+    if (!file?.raw) return;
+    const url = URL.createObjectURL(file.raw);
+    window.open(url, '_blank');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
   async function handleConfirmBooking() {
     const e = {};
     if (!purpose) e.purpose = 'book.errPurpose';
@@ -555,6 +563,12 @@ export default function BookAppointment() {
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
       .ba-file-text small { font-size: 10px; color: #6b7a73; }
+      .ba-file-view {
+        padding: 5px 12px; border-radius: 8px; border: 1.5px solid #174c3c;
+        background: #eef6f1; color: #174c3c; font: inherit; font-size: 11px;
+        font-weight: 600; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      }
+      .ba-file-view:hover { background: #dcebe4; }
       .ba-file-x {
         background: none; border: none; color: #6b7a73; font-size: 20px; line-height: 1;
         cursor: pointer; padding: 2px 6px; border-radius: 6px;
@@ -620,36 +634,37 @@ export default function BookAppointment() {
       .ba-legend .dot.av { background: #fff; }
       .ba-legend .dot.full { background: #eef3f0; border-color: #eef3f0; }
 
-      /* "Appointment Booked" pop-up */
+      /* "Appointment Booked" pop-up (Figma card) */
       .ba-overlay {
         position: fixed; inset: 0; z-index: 300; padding: 20px; overflow-y: auto;
         background: rgba(15, 40, 32, 0.55);
         display: flex; align-items: center; justify-content: center;
       }
       .ba-done {
-        width: 100%; max-width: 400px; max-height: 100%; overflow-y: auto;
-        background: #fff; border-radius: 18px; padding: 28px 26px 22px; text-align: center;
+        width: 100%; max-width: 500px; max-height: 100%; overflow-y: auto;
+        background: #fff; border-radius: 24px; padding: 32px 32px 26px; text-align: center;
         box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
       }
       .ba-check {
-        width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 50%;
-        background: #d6e6e0; color: #174c3c; display: flex; align-items: center; justify-content: center;
+        width: 52px; height: 52px; margin: 0 auto 14px; border-radius: 50%;
+        background: #256b55; color: #fff; display: flex; align-items: center; justify-content: center;
       }
-      .ba-done h2 { margin: 0 0 4px; font-size: 22px; font-weight: 700; color: #174c3c; }
-      .ba-done-sub { margin: 0 0 16px; font-size: 13px; color: #6b7a73; }
-      .ba-details {
-        margin-bottom: 14px; padding: 2px 14px; text-align: left;
-        border: 1px solid #dfe8e3; border-radius: 12px;
-      }
+      .ba-done h2 { margin: 0 0 6px; font-size: 26px; font-weight: 700; color: #256b55; }
+      .ba-done-sub { margin: 0; font-size: 13px; color: #6b7a73; }
+      .ba-divider { height: 1px; background: #e8eeea; margin: 20px 0 6px; }
+      .ba-details { margin-bottom: 18px; padding: 0; text-align: left; border: 0; }
       .ba-row {
         display: flex; justify-content: space-between; align-items: center; gap: 12px;
-        padding: 9px 0; font-size: 12px; border-bottom: 1px solid #e8eeea;
+        padding: 10px 0; font-size: 13px; border-bottom: 0;
       }
-      .ba-row:last-child { border-bottom: none; }
       .ba-row > span { color: #6b7a73; }
-      .ba-row > strong { text-align: right; color: #26332e; font-weight: 600; }
-      .ba-gap { margin-top: 8px; }
-      .ba-done-note { margin: 12px 0 0; font-size: 11px; color: #6b7a73; }
+      .ba-row > strong { text-align: right; color: #26332e; font-weight: 700; }
+      .ba-status {
+        display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 999px;
+        background: #d6e6e0; color: #174c3c; font-size: 11px; font-weight: 700;
+      }
+      .ba-gap { margin-top: 10px; }
+      .ba-done-note { margin: 14px 0 0; font-size: 11px; color: #6b7a73; }
 
       @media (max-width: 900px) {
         .ba-layout { grid-template-columns: 1fr; }
@@ -834,6 +849,9 @@ export default function BookAppointment() {
                     <strong>{file.name}</strong>
                     <small>{fmtSize(file.size)}</small>
                   </div>
+                  <button type="button" className="ba-file-view" onClick={viewSelectedFile}>
+                    {t('dn.viewFile')}
+                  </button>
                   <button
                     type="button"
                     className="ba-file-x"
@@ -888,9 +906,11 @@ export default function BookAppointment() {
       {booked && (
         <div className="ba-overlay">
           <div className="ba-done" role="dialog" aria-modal="true" aria-labelledby="ba-done-title">
-            <div className="ba-check"><CheckIcon size={28} /></div>
+            <div className="ba-check"><CheckIcon size={26} /></div>
             <h2 id="ba-done-title">{t('book.doneTitle')}</h2>
             <p className="ba-done-sub">{t('book.doneSub')}</p>
+
+            <div className="ba-divider" />
 
             <div className="ba-details">
               <div className="ba-row"><span>{t('book.rowRef')}</span><strong>{booked.ref}</strong></div>
@@ -900,7 +920,7 @@ export default function BookAppointment() {
               <div className="ba-row"><span>{t('book.rowLocation')}</span><strong>{booked.location}</strong></div>
               <div className="ba-row">
                 <span>{t('book.rowStatus')}</span>
-                <strong><span className="badge badge-pending">{tStatus(t, booked.status)}</span></strong>
+                <strong><span className="ba-status">{tStatus(t, booked.status)}</span></strong>
               </div>
             </div>
 

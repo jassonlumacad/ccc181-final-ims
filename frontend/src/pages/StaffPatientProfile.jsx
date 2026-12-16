@@ -127,7 +127,11 @@ export default function StaffPatientProfile({ base, dentalOnly = false, consultV
                       </div>
                       <p><b>{t('dn.diagnosis')}</b> {c?.diagnosis || '—'}</p>
                       <p><b>{t('dn.treatment')}</b> {c?.treatment || '—'}</p>
-                      <Link className="dn-link" to={detailsTo}>
+                      <Link
+                        className="dn-link"
+                        to={detailsTo}
+                        style={{ display: 'block', width: 'fit-content', marginLeft: 'auto', alignSelf: 'flex-end', justifySelf: 'end' }}
+                      >
                         {t('dn.viewDetails')}
                       </Link>
                     </article>

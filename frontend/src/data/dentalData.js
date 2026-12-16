@@ -83,7 +83,14 @@ export function stampOf(a) {
 /* The infirmary's record of a patient (allergies, blood type...) */
 export function recordOf(email) {
   const wanted = String(email || '').toLowerCase();
-  return getPatients().find((x) => x.email && x.email.toLowerCase() === wanted) || {};
+  const found = getPatients().find((x) => x.email && x.email.toLowerCase() === wanted) || {};
+  const acc = accountByEmail(email) || {};
+  const record = { ...found };
+  // Fall back to the medical details saved on the account itself
+  ['bloodType', 'allergies', 'existingConditions', 'medications', 'healthHistory'].forEach((k) => {
+    if (!record[k] && acc[k]) record[k] = acc[k];
+  });
+  return record;
 }
 
 /* What the patient saved on their own Health Profile page */
