@@ -1,4 +1,7 @@
 import { patientEn, patientTl } from './patientTranslations';
+import { dentalEn, dentalTl } from './dentalTranslations';
+import { clerkEn, clerkTl } from './clerkTranslations';
+import { nurseEn, nurseTl } from './nurseTranslations';
 export const LANGUAGES = [
   { code: 'en', short: 'EN', label: 'English' },
   { code: 'tl', short: 'TL', label: 'Tagalog' },
@@ -497,6 +500,6 @@ const tl = {
 };
 
 export const translations = {
-  en: { ...en, ...patientEn },
-  tl: { ...tl, ...patientTl },
+  en: { ...en, ...patientEn, ...dentalEn, ...clerkEn, ...nurseEn },
+  tl: { ...tl, ...patientTl, ...dentalTl, ...clerkTl, ...nurseTl },
 };

@@ -8,10 +8,7 @@ import EyeIcon from '../components/EyeIcon';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import { useLanguage } from '../i18n/LanguageContext';
 import '../login.css';
-
-/* Roles that land on the admin side. Everything else is a patient. */
-const STAFF_ROLES = ['admin', 'doctor', 'dentist', 'nurse', 'clerk'];
-const isStaff = (role) => STAFF_ROLES.includes(String(role).toLowerCase());
+import { homeFor } from '../data/roleHome';
 
 /* Small inline icons so we don't depend on names missing from your Icon component */
 function MailIcon() {
@@ -77,8 +74,8 @@ export default function Login() {
 
     localStorage.setItem('user', JSON.stringify(user));
 
-    // One login for everyone: the account's role decides where they land
-    navigate(isStaff(user.role) ? '/admin/dashboard' : '/patient/dashboard');
+        // The account's role decides where it lands (see data/roleHome.js)
+    navigate(homeFor(user.role));
   }
 
   return (
