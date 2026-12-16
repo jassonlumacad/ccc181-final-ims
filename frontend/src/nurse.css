@@ -84,6 +84,24 @@
   cursor: default;
 }
 
+/* Disabled fields (filled in by the physician): darker gray, like the Figma */
+.nu-cf-field .ck-input:disabled,
+.nu-cf-field select.ck-input:disabled,
+.nu-cf-field textarea.ck-input:disabled {
+  background: #e4ebe7;
+  border-color: #d3ddd8;
+  color: #6b7f76;
+  -webkit-text-fill-color: #6b7f76; /* keeps the text gray in Safari and Chrome */
+  opacity: 1;
+  cursor: not-allowed;
+  resize: none;
+  box-shadow: none;
+}
+.nu-cf-field .ck-input:disabled::placeholder {
+  color: #8d9f97;
+  -webkit-text-fill-color: #8d9f97;
+}
+
 .nu-cf-check {
   display: flex;
   align-items: center;
@@ -91,6 +109,13 @@
   margin-top: 10px;
   font-size: 13px;
   color: #3d5a4f;
+}
+.nu-cf-check.is-disabled {
+  color: #8d9f97;
+  cursor: not-allowed;
+}
+.nu-cf-check.is-disabled input {
+  cursor: not-allowed;
 }
 
 .nu-cf-foot {

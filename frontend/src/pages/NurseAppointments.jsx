@@ -6,7 +6,7 @@ import { getAllAppointments } from '../data/appointmentStore';
 import { accountByEmail, nameOf, typeOf, idOf, stampOf } from '../data/dentalData';
 import { PURPOSES, VISIT_KEY } from '../data/staffData';
 import { useLanguage } from '../i18n/LanguageContext';
-import { tPurpose, tStatus, tDate } from '../i18n/helpers';
+import { tPurpose, tDate } from '../i18n/helpers';
 
 const PAGE_SIZE = 6;
 // "Other" is free text, so it can't be a filter
@@ -96,7 +96,7 @@ export default function NurseAppointments() {
     <div className="dn-page">
       <div className="ck-head">
         <div>
-          <h1 className="dn-title">{t('nu.apptTitle')}</h1>
+          <h1 className="dn-title">{t('dn.detailsTitle')}</h1>
           <p className="dn-sub">{t('dn.apptSub')}</p>
         </div>
       </div>
@@ -140,7 +140,7 @@ export default function NurseAppointments() {
             <button
               key={`${a.email}-${a.id}`}
               type="button"
-              className="dn-row"
+              className="dn-row dn-row-nostatus"
               onClick={() => navigate(`/nurse/appointments/${encodeURIComponent(a.email)}/${a.id}`)}
             >
               <span className="dn-avatar"><Icon name="user" size={16} /></span>
@@ -153,7 +153,6 @@ export default function NurseAppointments() {
               </span>
               <span className="dn-row-when ck-iconcell"><Icon name="calendar" size={15} />{tDate(lang, a.date)} | {a.time}</span>
               <span className="dn-row-what ck-iconcell"><StethoscopeIcon />{tPurpose(t, a.purpose)}</span>
-              <span className={`badge badge-${a.status.toLowerCase()}`}>{tStatus(t, a.status)}</span>
               <span className="dn-chev">›</span>
             </button>
           ))}

@@ -24,13 +24,11 @@ const EMPTY = {
 const findAppt = (email, id) =>
   getAllAppointments().find((a) => a.email === email && String(a.id) === String(id));
 
-// Errors are translation keys, so they re-translate when the language changes
+// The nurse records the vital signs and findings. The physician fills in the diagnosis,
+// medicines and treatment, so those fields are shown but disabled here (like the Figma).
+// Errors are translation keys, so they re-translate when the language changes.
 function validate(f) {
   const e = {};
-  if (!f.diagnosis.trim()) e.diagnosis = 'nu.errRequired';
-  if (!f.category) e.category = 'nu.errRequired';
-  if (!f.treatment.trim()) e.treatment = 'nu.errRequired';
-  if (!f.noMedication && !f.medicines.trim()) e.medicines = 'nu.errMeds';
   if (f.bp.trim() && !BP.test(f.bp.trim())) e.bp = 'nu.errValue';
   ['height', 'temp', 'weight', 'pulse', 'o2'].forEach((k) => {
     if (f[k].trim() && !VITAL.test(f[k].trim())) e[k] = 'nu.errValue';
@@ -124,12 +122,6 @@ export default function NurseConsultationForm() {
   };
   const common = { form, errors, onChange };
 
-  function toggleNoMeds(e) {
-    const checked = e.target.checked;
-    setForm((f) => ({ ...f, noMedication: checked, medicines: checked ? '' : f.medicines }));
-    setErrors((x) => ({ ...x, medicines: '' }));
-  }
-
   function submit() {
     const e = validate(form);
     setErrors(e);
@@ -207,6 +199,7 @@ export default function NurseConsultationForm() {
             </div>
           </section>
 
+          {/* Filled in by the physician: disabled for the nurse */}
           <section className="dn-card nu-cf-card">
             <div className="dn-card-head"><h2><Icon name="file" size={16} /> {t('nu.cfMeds')}</h2></div>
             <Field
@@ -215,11 +208,11 @@ export default function NurseConsultationForm() {
               area
               rows={3}
               placeholder={t('nu.cfMedsPh')}
-              disabled={form.noMedication}
+              disabled
               {...common}
             />
-            <label className="nu-cf-check">
-              <input type="checkbox" checked={form.noMedication} onChange={toggleNoMeds} />
+            <label className="nu-cf-check is-disabled">
+              <input type="checkbox" checked={form.noMedication} disabled readOnly />
               {t('nu.cfNoMeds')}
             </label>
           </section>
@@ -252,24 +245,33 @@ export default function NurseConsultationForm() {
             </div>
           </section>
 
+          {/* Filled in by the physician: disabled for the nurse.
+              The red * stays so it matches the Figma, but it is not checked when the nurse saves. */}
           <section className="dn-card nu-cf-card">
             <div className="dn-card-head"><h2><Icon name="file" size={16} /> {t('nu.cfDiagnosis')}</h2></div>
             <div className="nu-cf-fields two">
-              <Field label={t('nu.cfDiagnosis')} name="diagnosis" required placeholder={t('nu.cfDiagnosisPh')} {...common} />
+              <Field
+                label={t('nu.cfDiagnosis')}
+                name="diagnosis"
+                required
+                placeholder={t('nu.cfDiagnosisPh')}
+                disabled
+                {...common}
+              />
               <div className="nu-cf-field">
                 <label htmlFor="nu-category">
                   {t('nu.cfCategory')}<span className="ck-req"> *</span>
                 </label>
                 <select
                   id="nu-category"
-                  className={`ck-input ${errors.category ? 'error' : ''}`}
+                  className="ck-input"
                   value={form.category}
                   onChange={onChange('category')}
+                  disabled
                 >
                   <option value="">{t('nu.cfCategoryPh')}</option>
                   {CATEGORIES.map((c) => <option key={c} value={c}>{t(`nu.cat.${c}`)}</option>)}
                 </select>
-                {errors.category && <div className="ck-err">{t(errors.category)}</div>}
               </div>
             </div>
           </section>
@@ -283,6 +285,7 @@ export default function NurseConsultationForm() {
               rows={3}
               required
               placeholder={t('nu.cfTreatmentPh')}
+              disabled
               {...common}
             />
           </section>

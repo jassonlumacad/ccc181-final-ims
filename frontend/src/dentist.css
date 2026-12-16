@@ -189,3 +189,15 @@
   .dn-row { grid-template-columns: 32px 1fr auto 16px; }
   .dn-row-when, .dn-row-what { grid-column: 2 / 3; }
 }
+/* Lab file card */
+.dn-view { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.dn-view svg { width: 14px; height: 14px; }
+.dn-lab-msg { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: #c0392b; }
+
+/* Rows without a status badge (Nurse list, as in the Figma) */
+.dn-row.dn-row-nostatus {
+  grid-template-columns: 32px minmax(120px, 1.2fr) minmax(130px, 1.2fr) minmax(120px, 1.4fr) 16px;
+}
+@media (max-width: 900px) {
+  .dn-row.dn-row-nostatus { grid-template-columns: 32px 1fr 16px; }
+}
