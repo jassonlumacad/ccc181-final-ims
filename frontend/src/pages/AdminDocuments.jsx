@@ -61,14 +61,15 @@ function Combobox({ id, placeholder, options, value, onSelect, error }) {
   );
 }
 
-export default function AdminDocuments() {
+/* defaultIssuer = the name filled in "Issued By" (admin: "Nurse Admin", physician: "Infirmary Physician") */
+export default function AdminDocuments({ defaultIssuer = 'Nurse Admin' }) {
   const [patients] = useState(() => getPatients());
   const [log, setLog] = useState(() => getIssuedDocuments());
 
   const [patientId, setPatientId] = useState('');
   const [type, setType] = useState(DOCUMENT_TYPES[0].value);
   const [purpose, setPurpose] = useState('');
-  const [issuedBy, setIssuedBy] = useState('Nurse Admin');
+  const [issuedBy, setIssuedBy] = useState(defaultIssuer);
   const [errors, setErrors] = useState({});
   const [prepared, setPrepared] = useState(null); // a copy of the form, shown in the preview
   const [confirm, setConfirm] = useState(false);
@@ -124,7 +125,7 @@ export default function AdminDocuments() {
     setPatientId('');
     setType(DOCUMENT_TYPES[0].value);
     setPurpose('');
-    setIssuedBy('Nurse Admin');
+    setIssuedBy(defaultIssuer);
     setErrors({});
     setPrepared(null);
   }
