@@ -66,8 +66,6 @@ export default function PhysicianAppointments() {
   const [purpose, setPurpose] = useState('all');
   const [page, setPage] = useState(1);
 
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
   const q = search.trim().toLowerCase();
   const isReview = tab === 'review';
 
@@ -89,10 +87,8 @@ export default function PhysicianAppointments() {
     return true;
   });
 
-  // Upcoming first (soonest on top), then past visits (latest on top)
-  const upcoming = rows.filter((r) => stampOf(r.a) >= startOfToday.getTime()).sort((x, y) => stampOf(x.a) - stampOf(y.a));
-  const past = rows.filter((r) => stampOf(r.a) < startOfToday.getTime()).sort((x, y) => stampOf(y.a) - stampOf(x.a));
-  const list = [...upcoming, ...past];
+  // Newest date/time on top, oldest at the bottom
+  const list = [...rows].sort((x, y) => stampOf(y.a) - stampOf(x.a));
 
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const cur = Math.min(page, pages);

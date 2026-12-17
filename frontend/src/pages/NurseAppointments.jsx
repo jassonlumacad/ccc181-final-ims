@@ -65,9 +65,6 @@ export default function NurseAppointments() {
   const [newOnly, setNewOnly] = useState(false);
   const newKeys = getNewAppointmentKeys();
 
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-
   const q = search.trim().toLowerCase();
 
   const rows = getAllAppointments()
@@ -81,10 +78,13 @@ export default function NurseAppointments() {
       return true;
     });
 
-  // Upcoming first (soonest on top), then past visits (latest on top)
-  const upcoming = rows.filter((r) => stampOf(r.a) >= startOfToday.getTime()).sort((x, y) => stampOf(x.a) - stampOf(y.a));
-  const past = rows.filter((r) => stampOf(r.a) < startOfToday.getTime()).sort((x, y) => stampOf(y.a) - stampOf(x.a));
-  const list = [...upcoming, ...past];
+  // New bookings first, then newest date/time on top and oldest at the bottom
+  const list = [...rows].sort((x, y) => {
+    const xNew = newKeys.has(apptKey(x.a)) ? 1 : 0;
+    const yNew = newKeys.has(apptKey(y.a)) ? 1 : 0;
+    if (xNew !== yNew) return yNew - xNew;
+    return stampOf(y.a) - stampOf(x.a);
+  });
 
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const cur = Math.min(page, pages);
