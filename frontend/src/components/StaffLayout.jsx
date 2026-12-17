@@ -10,7 +10,15 @@ import '../dentist.css';
 import '../clerk.css';
 import '../nurse.css';
 import '../nurse-mobile.css';
-import { getNewAppointmentKeys, markAppointmentSeen } from '../data/appointmentStore';
+import {
+  getNewAppointmentKeys,
+  markAppointmentSeen,
+  getAllAppointments,
+  getConsultation,
+} from '../data/appointmentStore';
+
+// Roles that get a badge for every new booking (dentist only sees dental ones, handled in the store)
+const BOOKING_ROLES = ['nurse', 'clerk', 'dentist'];
 
 /* One layout for every staff side (dentist, clerk, nurse, physician).
    role = "dentist" | "clerk" | "nurse" | "doctor", base = "/dentist" | "/clerk" | ..., profileKey = translation key for the sidebar name */
@@ -23,13 +31,13 @@ export default function StaffLayout({ role, base, profileKey }) {
   const menuRef = useRef(null);
   const [, setTick] = useState(0); // bump to redraw the badge
 
-  // Opening an appointment's details marks it as seen (nurse only)
+  // Opening an appointment's details marks it as seen (nurse, clerk, dentist)
   const opened = useMatch(`${base}/appointments/:email/:id/*`);
   const openedEmail = opened?.params.email;
   const openedId = opened?.params.id;
 
   useEffect(() => {
-    if (!['nurse', 'dentist'].includes(role) || !openedId) return;
+    if (!BOOKING_ROLES.includes(role) || !openedId) return;
     markAppointmentSeen(openedEmail, openedId, role);
     setTick((n) => n + 1);
   }, [role, openedEmail, openedId]);
@@ -41,7 +49,18 @@ export default function StaffLayout({ role, base, profileKey }) {
     return () => window.removeEventListener('storage', refresh);
   }, []);
 
-  const newCount = ['nurse', 'dentist'].includes(role) ? getNewAppointmentKeys(role).size : 0;
+  // Badge number on "Appointments":
+  // - nurse / clerk / dentist: new bookings they haven't opened yet
+  // - physician: consultations the nurse saved that the physician hasn't finalized yet
+  let newCount = 0;
+  if (BOOKING_ROLES.includes(role)) {
+    newCount = getNewAppointmentKeys(role).size;
+  } else if (role === 'doctor') {
+    newCount = getAllAppointments().filter((a) => {
+      const c = getConsultation(a.email, a.id);
+      return c && !c.finalized;
+    }).length;
+  }
 
   const links = [
     { to: `${base}/dashboard`, key: 'dn.home', icon: 'home' },

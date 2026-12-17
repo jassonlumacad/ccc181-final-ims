@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon';
 import DentistPager from '../components/DentistPager';
 import WalkInModal from '../components/WalkInModal';
-import { formatDate, fromISODate, getAllAppointments } from '../data/appointmentStore';
+import { formatDate, fromISODate, getAllAppointments, getNewAppointmentKeys, apptKey } from '../data/appointmentStore';
 import { accountByEmail, nameOf, typeOf, idOf, stampOf } from '../data/dentalData';
 import { PURPOSES, VISIT_KEY } from '../data/staffData';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -53,9 +53,11 @@ export default function ClerkAppointments() {
   const [purpose, setPurpose] = useState('all');
   const [date, setDate] = useState(''); // yyyy-mm-dd
   const [page, setPage] = useState(1);
+  const [newOnly, setNewOnly] = useState(false);
   const [showWalkIn, setShowWalkIn] = useState(Boolean(location.state?.walkIn));
   const [toast, setToast] = useState(''); // a translation key
   const dateRef = useRef(null);
+  const newKeys = getNewAppointmentKeys('clerk');
 
   // The dashboard's "Register Walk-in Patient" opens this page with the pop-up already open.
   // Clear that flag so a refresh does not open it again.
@@ -69,8 +71,6 @@ export default function ClerkAppointments() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
   const todayStr = formatDate(new Date());
 
   const q = search.trim().toLowerCase();
@@ -84,13 +84,17 @@ export default function ClerkAppointments() {
       if (type !== 'all' && typeOf(acc) !== type) return false;
       if (purpose !== 'all' && !String(a.purpose).startsWith(purpose)) return false;
       if (dateStr && a.date !== dateStr) return false;
+      if (newOnly && !newKeys.has(apptKey(a))) return false;
       return true;
     });
 
-  // Upcoming first (soonest on top), then past visits (latest on top)
-  const upcoming = rows.filter((r) => stampOf(r.a) >= startOfToday.getTime()).sort((x, y) => stampOf(x.a) - stampOf(y.a));
-  const past = rows.filter((r) => stampOf(r.a) < startOfToday.getTime()).sort((x, y) => stampOf(y.a) - stampOf(x.a));
-  const list = [...upcoming, ...past];
+  // New bookings first, then newest date/time on top and oldest at the bottom
+  const list = [...rows].sort((x, y) => {
+    const xNew = newKeys.has(apptKey(x.a)) ? 1 : 0;
+    const yNew = newKeys.has(apptKey(y.a)) ? 1 : 0;
+    if (xNew !== yNew) return yNew - xNew;
+    return stampOf(y.a) - stampOf(x.a);
+  });
 
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const cur = Math.min(page, pages);
@@ -144,6 +148,19 @@ export default function ClerkAppointments() {
       {toast && <div className="dn-toast" role="status">✓ {t(toast)}</div>}
 
       <div className="dn-filters">
+        {(newKeys.size > 0 || newOnly) && (
+          <button
+            type="button"
+            className={`ph-tab ${newOnly ? 'active' : ''}`}
+            aria-pressed={newOnly}
+            onClick={() => {
+              setNewOnly((v) => !v);
+              setPage(1);
+            }}
+          >
+            {t('nu.new')} ({newKeys.size})
+          </button>
+        )}
         <div className="dn-search">
           <Icon name="user" size={15} />
           <input type="search" placeholder={t('dn.search')} value={search} onChange={reset(setSearch)} />
@@ -207,7 +224,10 @@ export default function ClerkAppointments() {
             >
               <span className="dn-avatar"><Icon name="user" size={16} /></span>
               <span className="dn-row-name">
-                <strong>{nameOf(acc, a.email)}</strong>
+                <strong>
+                  {nameOf(acc, a.email)}
+                  {newKeys.has(apptKey(a)) && <span className="nu-new">{t('nu.new')}</span>}
+                </strong>
                 <small>
                   {t(`role.${typeOf(acc)}`)}
                   {a.walkIn && ` · ${t(VISIT_KEY[a.visitType] || 'ck.visit.walkin')}`}

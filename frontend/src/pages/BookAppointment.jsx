@@ -257,54 +257,62 @@ function DateTimeSheet({ initial, onConfirm, onClose }) {
           <button type="button" className="ba-x" onClick={onClose} aria-label={t('common.close')}>×</button>
         </div>
 
-        <div className="ba-month">
-          <button type="button" disabled={!canPrev} onClick={() => setView(new Date(y, m - 1, 1))} aria-label={t('book.prevMonth')}>‹</button>
-          <strong>{view.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</strong>
-          <button type="button" disabled={!canNext} onClick={() => setView(new Date(y, m + 1, 1))} aria-label={t('book.nextMonth')}>›</button>
-        </div>
+        <div className="ba-sheet-body">
+          {/* Left: calendar */}
+          <div className="ba-cal">
+            <div className="ba-month">
+              <button type="button" disabled={!canPrev} onClick={() => setView(new Date(y, m - 1, 1))} aria-label={t('book.prevMonth')}>‹</button>
+              <strong>{view.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</strong>
+              <button type="button" disabled={!canNext} onClick={() => setView(new Date(y, m + 1, 1))} aria-label={t('book.nextMonth')}>›</button>
+            </div>
 
-        <div className="ba-grid">
-          {t('book.weekdays').split(',').map((w, i) => (
-            <div key={i} className="ba-wd">{w}</div>
-          ))}
-          {cells.map((d, i) =>
-            d === null ? (
-              <div key={i} />
-            ) : (
-              <button
-                key={i}
-                type="button"
-                disabled={isDisabled(d)}
-                className={`ba-day ${selDate && sameDay(selDate, d) ? 'sel' : ''}`}
-                onClick={() => pickDate(d)}
-              >
-                {d.getDate()}
-              </button>
-            )
-          )}
-        </div>
+            <div className="ba-grid">
+              {t('book.weekdays').split(',').map((w, i) => (
+                <div key={i} className="ba-wd">{w}</div>
+              ))}
+              {cells.map((d, i) =>
+                d === null ? (
+                  <div key={i} />
+                ) : (
+                  <button
+                    key={i}
+                    type="button"
+                    disabled={isDisabled(d)}
+                    className={`ba-day ${selDate && sameDay(selDate, d) ? 'sel' : ''}`}
+                    onClick={() => pickDate(d)}
+                  >
+                    {d.getDate()}
+                  </button>
+                )
+              )}
+            </div>
+          </div>
 
-        <h4 className="ba-sub">{t('book.selectTime')}</h4>
-        <div className="ba-times">
-          {TIME_SLOTS.map((slotText) => (
-            <button
-              key={slotText}
-              type="button"
-              disabled={isUnavailable(slotText)}
-              className={`ba-time ${selTime === slotText ? 'sel' : ''}`}
-              onClick={() => pickTime(slotText)}
-            >
-              {slotText}
-            </button>
-          ))}
-        </div>
+          {/* Right: time slots */}
+          <div className="ba-timecol">
+            <h4 className="ba-sub">{t('book.selectTime')}</h4>
+            <div className="ba-times">
+              {TIME_SLOTS.map((slotText) => (
+                <button
+                  key={slotText}
+                  type="button"
+                  disabled={isUnavailable(slotText)}
+                  className={`ba-time ${selTime === slotText ? 'sel' : ''}`}
+                  onClick={() => pickTime(slotText)}
+                >
+                  {slotText}
+                </button>
+              ))}
+            </div>
 
-        {err && <div className="ba-err">{t(err)}</div>}
+            {err && <div className="ba-err">{t(err)}</div>}
 
-        <div className="ba-legend">
-          <span><i className="dot sel" /> {t('book.legendSelected')}</span>
-          <span><i className="dot av" /> {t('book.legendAvailable')}</span>
-          <span><i className="dot full" /> {t('book.legendFull')}</span>
+            <div className="ba-legend">
+              <span><i className="dot sel" /> {t('book.legendSelected')}</span>
+              <span><i className="dot av" /> {t('book.legendAvailable')}</span>
+              <span><i className="dot full" /> {t('book.legendFull')}</span>
+            </div>
+          </div>
         </div>
 
         <button type="button" className="ba-btn ba-btn-primary ba-mt" onClick={confirm}>
@@ -670,16 +678,30 @@ export default function BookAppointment() {
         .ba-layout { grid-template-columns: 1fr; }
       }
 
-      /* Date & time becomes a centered pop-up on laptop/desktop */
+      /* Date & time becomes a centered, two-column pop-up on laptop/desktop (like the Figma) */
       @media (min-width: 769px) {
         .ba-backdrop { display: flex; align-items: center; justify-content: center; padding: 20px; }
         .ba-sheet {
           position: static; transform: none; bottom: auto; left: auto;
-          width: 100%; max-width: 400px; max-height: 90vh;
-          border-radius: 16px; padding: 20px 22px 22px;
+          width: 100%; max-width: 760px; max-height: 90vh;
+          border-radius: 18px; padding: 26px 28px 26px;
           box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
         }
         .ba-handle { display: none; }
+        .ba-sheet-head { margin-bottom: 16px; }
+        .ba-sheet-title { font-size: 17px; }
+
+        .ba-sheet-body { display: grid; grid-template-columns: 320px minmax(0, 1fr); align-items: start; }
+        .ba-cal { padding-right: 28px; }
+        .ba-timecol { padding-left: 28px; border-left: 1px solid #e8eeea; }
+
+        .ba-month { justify-content: space-between; margin-bottom: 10px; font-size: 13px; }
+        .ba-day { height: 36px; }
+        .ba-sub { margin: 4px 0 12px; font-size: 13px; }
+        .ba-times { gap: 10px 8px; }
+        .ba-time { font-size: 11.5px; padding: 10px 0; }
+        .ba-legend { margin-top: 16px; }
+        .ba-sheet > .ba-mt { margin-top: 22px; padding: 14px 16px; }
       }
 
       @media (max-width: 768px) {
