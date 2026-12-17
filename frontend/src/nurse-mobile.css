@@ -1,0 +1,67 @@
+/* Staff phone layout copies the patient side. Imported after nurse.css in StaffLayout.jsx */
+
+/* Letter circle, like the patient's "SR" */
+.dn-shell .dn-role-dot.has-letter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #174c3c;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 768px) {
+  .dn-shell .dn-role-dot.has-letter { width: 26px; height: 26px; }
+
+  /* ===== Header ===== */
+  .dn-shell.is-patient-look .dn-header {
+    height: 64px;
+    padding: 0 24px;
+    gap: 16px;
+  }
+  .dn-shell.is-patient-look .dn-brand { gap: 10px; font-size: 18px; font-weight: 700; }
+  .dn-shell.is-patient-look .dn-logo { width: 34px; height: 34px; }
+
+  /* auto margins on both sides give the same space as the patient header */
+  .dn-shell.is-patient-look .dn-header-right {
+    display: flex;
+    align-items: center;
+    height: 34px;
+    margin: 0 0 0 auto;
+    padding-left: 20px;
+    border-left: 1px solid rgba(255, 255, 255, 0.28);
+  }
+  .dn-shell.is-patient-look .dn-role {
+    gap: 8px;
+    padding: 4px 12px 4px 4px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .dn-shell.is-patient-look .dn-burger {
+    width: 24px;
+    height: 24px;
+    margin-left: auto;
+  }
+  .dn-shell.is-patient-look .dn-burger svg { width: 24px; height: 24px; }
+
+  /* ===== Side menu ===== */
+  .dn-shell.is-patient-look .dn-drawer { width: 280px; max-width: 85vw; }
+  .dn-shell.is-patient-look .dn-drawer-head { padding: 12px 16px; }
+  .dn-shell.is-patient-look .dn-drawer-lang {
+    justify-content: flex-start;
+    margin: 12px 4px;
+    padding: 0;
+    background: none;
+  }
+  .dn-shell.is-patient-look .dn-drawer-lang .lang-switch { border: 1px solid #d5dfda; }
+  .dn-shell.is-patient-look .dn-drawer-item.active { background: #d6e6e0; }
+  .dn-shell.is-patient-look .dn-drawer-item.danger { color: #1b2a24; }
+
+  /* Keep bottom menu icons level when a label wraps (physician) */
+  .dn-shell.is-patient-look .dn-nav .dn-nav-item { justify-content: flex-start; line-height: 1.2; }
+}
