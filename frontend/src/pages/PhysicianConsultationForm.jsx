@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import Icon from '../components/Icon';
 import { getAllAppointments, getConsultation, saveConsultation, updateAppointment } from '../data/appointmentStore';
 import { accountByEmail, savedProfile, nameOf, idOf, courseOf, yearOf } from '../data/dentalData';
+import { printConsultation } from '../data/consultationPdf';
 import { useLanguage } from '../i18n/LanguageContext';
 import { tDate, trOr } from '../i18n/helpers';
 import '../nurse.css';
@@ -16,7 +17,7 @@ const EMPTY = {
   skin: '', chest: '', genitourinary: '', heent: '', heart: '', extremities: '', neck: '', abdomen: '', neurologic: '',
   motorRight: '', motorLeft: '',
   medicines: '', noMedication: false,
-  diagnosis: '', category: '', treatment: '', remarks: '',
+  diagnosis: '', category: '', treatment: '',
 };
 
 const findAppt = (email, id) =>
@@ -83,6 +84,7 @@ export default function PhysicianConsultationForm() {
   const [existing] = useState(() => getConsultation(email, id));
   const [form, setForm] = useState(() => ({ ...EMPTY, ...(existing || {}) }));
   const [errors, setErrors] = useState({});
+  const [done, setDone] = useState(false);
 
   useEffect(() => {
     if (Object.keys(errors).some((k) => errors[k])) window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -137,7 +139,7 @@ export default function PhysicianConsultationForm() {
       savedAt: now,
     });
     updateAppointment(email, appt.id, { status: 'Completed' });
-    navigate(detailsPath);
+    setDone(true); // show the "Consultation Finalized!" popup
   }
 
   const sex = p.sex || p.gender || '';
@@ -146,8 +148,20 @@ export default function PhysicianConsultationForm() {
   const course = [courseOf(p), year && trOr(t, `opt.${year}`, year)].filter(Boolean).join(' - ');
   const hasErrors = Object.keys(errors).some((k) => errors[k]);
 
+  function handlePrint() {
+    printConsultation({
+      name: nameOf(p, email),
+      id: idOf(p),
+      course,
+      email,
+      phone,
+      date: appt.date,
+      c: { ...existing, ...form },
+    });
+  }
+
   return (
-    <div className="dn-page nu-cf">
+    <div className="dn-page nu-cf ph-cf">
       <Link to={detailsPath} className="dn-back">‹ {t('dn.back')}</Link>
       <h1 className="dn-title">{t('nu.consultTitle')}</h1>
 
@@ -271,11 +285,6 @@ export default function PhysicianConsultationForm() {
               {...common}
             />
           </section>
-
-          <section className="dn-card nu-cf-card">
-            <div className="dn-card-head"><h2><Icon name="file" size={16} /> {t('nu.remarks')}</h2></div>
-            <Field label={t('nu.remarks')} name="remarks" area rows={2} placeholder={t('nu.remarksPh')} {...common} />
-          </section>
         </div>
       </div>
 
@@ -312,6 +321,42 @@ export default function PhysicianConsultationForm() {
           </button>
         </div>
       </div>
+
+      {/* Consultation Finalized popup */}
+      {done && (
+        <div className="ph-done-backdrop" role="dialog" aria-modal="true" aria-labelledby="ph-done-title">
+          <div className="ph-done">
+            <span className="ph-done-check" aria-hidden="true">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="11" fill="#1a6b4a" />
+                <path d="M7 12.5l3.2 3.2L17 8.8" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <h3 id="ph-done-title" className="ph-done-title">{t('ph.doneTitle')}</h3>
+            <p className="ph-done-text">{t('ph.doneText')}</p>
+
+            <h4 className="ph-done-sub">{t('ph.doneDetails')}</h4>
+            <dl className="ph-done-rows">
+              <div><dt>{t('ph.donePatient')}</dt><dd>{nameOf(p, email)}</dd></div>
+              <div><dt>{t('ph.donePatientId')}</dt><dd>{idOf(p) || '—'}</dd></div>
+              <div><dt>{t('ph.doneDate')}</dt><dd>{tDate(lang, appt.date)}</dd></div>
+              <div><dt>{t('ph.doneStatus')}</dt><dd><span className="ph-done-badge">{t('ph.doneCompleted')}</span></dd></div>
+            </dl>
+
+            <button type="button" className="ph-done-print" onClick={handlePrint}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 9V3h12v6" />
+                <rect x="6" y="14" width="12" height="7" rx="1" />
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              </svg>
+              {t('ph.donePrint')}
+            </button>
+            <button type="button" className="ph-done-back" onClick={() => navigate('/physician/appointments')}>
+              {t('ph.doneBack')}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
