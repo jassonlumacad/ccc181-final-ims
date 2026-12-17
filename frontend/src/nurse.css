@@ -360,22 +360,133 @@
   font-size: 11px;
   font-weight: 700;
 }
-/* ===== Staff bottom menu on phones ===== */
+/* ===== Staff phone layout: same look as the patient side ===== */
+
+/* Hamburger button + drawer (hidden on desktop) */
+.dn-burger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+.dn-burger:hover { background: rgba(255, 255, 255, 0.1); }
+
+.dn-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(0, 0, 0, 0.5);
+}
+.dn-drawer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 270px;
+  max-width: 85%;
+  padding: 12px;
+  overflow-y: auto;
+  background: #fff;
+}
+.dn-drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: -12px -12px 12px;
+  padding: 16px;
+  background: var(--green-900, #17483a);
+  color: #fff;
+}
+.dn-drawer-head strong { display: block; font-size: 15px; }
+.dn-drawer-head small { font-size: 11px; opacity: 0.8; }
+.dn-drawer-close {
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+.dn-drawer-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: #1b2a24;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+}
+.dn-drawer-item:hover { background: #eef5f1; }
+.dn-drawer-item.active {
+  background: #e3f0ea;
+  color: #17483a;
+  font-weight: 600;
+}
+.dn-drawer-item.danger { color: #c0392b; }
+.dn-drawer-divider { height: 1px; margin: 8px 4px; background: #e3ece7; }
+.dn-drawer-lang {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--green-900, #17483a);
+}
+
 @media (max-width: 768px) {
+  /* Header like the patient side: logo, IMS | role pill ........ hamburger */
+  .dn-shell .dn-header {
+    height: 64px;
+    padding: 0 12px 0 16px;
+    justify-content: flex-start;
+    gap: 12px;
+  }
+  .dn-shell .dn-brand { gap: 10px; font-size: 20px; }
+  .dn-shell .dn-logo { width: 44px; height: 44px; }
+  .dn-shell .dn-header-right {
+    margin-right: auto;
+    padding-left: 14px;
+    border-left: 1px solid rgba(255, 255, 255, 0.3);
+    gap: 10px;
+  }
+  .dn-shell .dn-lang-header { display: none; }
+  .dn-shell .dn-role { padding: 6px 14px 6px 6px; font-size: 14px; }
+  .dn-shell .dn-role-dot { width: 30px; height: 30px; }
+  .dn-shell .dn-role-dot svg { width: 16px; height: 16px; }
+  .dn-burger { display: flex; }
+
+  /* Page area */
   .dn-shell .dn-body { display: block; }
   .dn-shell .dn-side { display: contents; }
   .dn-shell .dn-profile,
   .dn-shell .dn-side-bottom,
   .dn-shell .dn-nav-label { display: none; }
+  .dn-shell .dn-main { padding: 20px 16px 96px; }
 
+  /* Bottom menu with icon above the label, like the patient side */
   .dn-shell .dn-nav {
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 20;
+    z-index: 40;
     display: flex;
     flex-direction: row;
+    align-items: stretch;
     gap: 0;
     margin: 0;
     padding: 0 0 env(safe-area-inset-bottom, 0px);
@@ -383,10 +494,10 @@
     background: #fff;
     border-top: 1px solid #dbe7e1;
   }
-
   .dn-shell .dn-nav .dn-nav-item {
     position: relative;
     flex: 1;
+    width: auto;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -396,26 +507,30 @@
     margin: 0;
     padding: 10px 2px;
     border: 0;
-    border-top: 2px solid transparent;
+    border-top: 3px solid transparent;
     border-radius: 0;
     box-shadow: none;
     background: none;
-    font-size: 11px;
+    color: #6b7c74;
+    font-size: 12px;
+    font-weight: 500;
     text-align: center;
+    white-space: normal;
   }
+  .dn-shell .dn-nav .dn-nav-item svg { width: 22px; height: 22px; }
   .dn-shell .dn-nav .dn-nav-item.active {
-    border-top-color: #1a4a3c;
-    color: #1a4a3c;
+    border-top-color: #1f6b4f;
+    color: #1f6b4f;
+    font-weight: 600;
+    background: none;
   }
 
   .dn-shell .nu-badge {
     position: absolute;
     top: 4px;
-    left: calc(50% + 6px);
+    left: calc(50% + 8px);
     margin: 0;
   }
-
-  .dn-shell .dn-main { padding-bottom: 84px; }
 }
 /* Nurse appointment details: keep the status note below the action button */
 .dn-card .dn-actions {
@@ -433,4 +548,44 @@
   position: static;
   margin: 12px 0 0;
   line-height: 1.5;
+}
+
+
+/* ===== Staff log out popup: normal size on phone and desktop ===== */
+
+/* The white box: narrower, tighter padding */
+.modal:has(.staff-logout) {
+  width: calc(100% - 80px) !important;
+  max-width: 300px !important;
+  padding: 18px 20px !important;
+  border-radius: 14px !important;
+}
+
+/* Text */
+.ps-logout.staff-logout .logout-title {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+.ps-logout.staff-logout .logout-text {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* Buttons: small, side by side on the right */
+.ps-logout.staff-logout .modal-actions {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.ps-logout.staff-logout .modal-actions .btn {
+  width: auto !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 6px 14px !important;
+  font-size: 13px !important;
+  line-height: 1.2 !important;
 }

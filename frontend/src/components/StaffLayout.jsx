@@ -9,6 +9,7 @@ import { nameOf } from '../data/dentalData';
 import '../dentist.css';
 import '../clerk.css';
 import '../nurse.css';
+import '../nurse-mobile.css';
 import { getNewAppointmentKeys, markAppointmentSeen } from '../data/appointmentStore';
 
 /* One layout for every staff side (dentist, clerk, nurse, physician).
@@ -18,6 +19,7 @@ export default function StaffLayout({ role, base, profileKey }) {
   const navigate = useNavigate();
   const [showLogout, setShowLogout] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false); // hamburger menu (phone)
   const menuRef = useRef(null);
   const [, setTick] = useState(0); // bump to redraw the badge
 
@@ -56,6 +58,9 @@ export default function StaffLayout({ role, base, profileKey }) {
   }
   const accountName = nameOf(user, t(profileKey));
 
+  // One letter in the header circle (P = physician)
+  const roleLetter = { nurse: 'N', dentist: 'D', clerk: 'C', doctor: 'P' }[role];
+
   // Close the dropdown when clicking outside it or pressing Esc
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -81,9 +86,10 @@ export default function StaffLayout({ role, base, profileKey }) {
   }
 
   const navClass = ({ isActive }) => `dn-nav-item ${isActive ? 'active' : ''}`;
+  const drawerClass = ({ isActive }) => `dn-drawer-item ${isActive ? 'active' : ''}`;
 
   return (
-    <div className="dn-shell">
+    <div className="dn-shell is-patient-look">
       <header className="dn-header">
         <Link to={`${base}/dashboard`} className="dn-brand">
           <img src={logo} alt="" className="dn-logo" />
@@ -91,7 +97,7 @@ export default function StaffLayout({ role, base, profileKey }) {
         </Link>
 
         <div className="dn-header-right">
-          <LanguageSwitcher />
+          <span className="dn-lang-header"><LanguageSwitcher /></span>
 
           {/* Role pill with dropdown */}
           <div className="dn-menu" ref={menuRef}>
@@ -102,7 +108,7 @@ export default function StaffLayout({ role, base, profileKey }) {
               aria-haspopup="menu"
               aria-expanded={menuOpen}
             >
-              <span className="dn-role-dot"><Icon name="user" size={14} /></span>
+              <span className="dn-role-dot has-letter">{roleLetter}</span>
               {role === 'doctor' ? t('ph.rolePill') : t(`role.${role}`)}
               <span className={`dn-role-chev ${menuOpen ? 'up' : ''}`}>
                 <Icon name="chevronDown" size={14} />
@@ -147,7 +153,58 @@ export default function StaffLayout({ role, base, profileKey }) {
             )}
           </div>
         </div>
+
+        {/* Hamburger (phone only) */}
+        <button
+          type="button"
+          className="dn-burger"
+          aria-label={t('nav.mainMenu')}
+          onClick={() => setDrawerOpen(true)}
+        >
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
       </header>
+
+      {drawerOpen && (
+        <div className="dn-drawer-backdrop" onClick={() => setDrawerOpen(false)}>
+          <aside className="dn-drawer" onClick={(e) => e.stopPropagation()}>
+            <div className="dn-drawer-head">
+              <strong>IMS</strong>
+              <button type="button" className="dn-drawer-close" aria-label="Close" onClick={() => setDrawerOpen(false)}><Icon name="x" /></button>
+            </div>
+
+            <div className="dn-drawer-lang"><LanguageSwitcher /></div>
+
+            {links.map((l) => (
+              <NavLink key={l.to} to={l.to} className={drawerClass} onClick={() => setDrawerOpen(false)}>
+                <Icon name={l.icon} size={18} />
+                {t(l.key)}
+              </NavLink>
+            ))}
+
+            <NavLink to={`${base}/password`} className={drawerClass} onClick={() => setDrawerOpen(false)}>
+              <Icon name="lock" size={18} />
+              {t('nav.changePassword')}
+            </NavLink>
+            <button
+              type="button"
+              className="dn-drawer-item danger"
+              onClick={() => {
+                setDrawerOpen(false);
+                setShowLogout(true);
+              }}
+            >
+              <Icon name="logout" size={18} />
+              {t('nav.logout')}
+            </button>
+
+          </aside>
+        </div>
+      )}
 
       <div className="dn-body">
         <aside className="dn-side">
@@ -191,7 +248,7 @@ export default function StaffLayout({ role, base, profileKey }) {
 
       {showLogout && (
         <Modal onClose={() => setShowLogout(false)}>
-          <div className="ps-logout">
+          <div className="ps-logout staff-logout">
             <div className="logout-icon"><Icon name="logout" size={26} /></div>
             <h3 className="logout-title">{t('logout.title')}</h3>
             <p className="logout-text">{t('logout.text')}</p>
