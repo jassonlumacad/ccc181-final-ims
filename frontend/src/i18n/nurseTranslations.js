@@ -132,6 +132,16 @@ export const nurseEn = {
   'ph.finalize': 'Finalize Consultation',
   'ph.finalized': 'Consultation finalized.',
   'ph.readonlyNote': 'The nurse recorded the examination findings. Complete the diagnosis, medicines and treatment.',
+  'ph.doneTitle': 'Consultation Finalized!',
+  'ph.doneText': 'The medical consultation has been successfully saved to the patient\'s records.',
+  'ph.doneDetails': 'Consultation Details',
+  'ph.donePatient': 'Patient Name',
+  'ph.donePatientId': 'Patient ID',
+  'ph.doneDate': 'Consultation Date',
+  'ph.doneStatus': 'Status',
+  'ph.doneCompleted': 'Completed',
+  'ph.donePrint': 'Print Consultation',
+  'ph.doneBack': 'Back to Appointments',
 };
 
 export const nurseTl = {
@@ -268,4 +278,14 @@ export const nurseTl = {
   'ph.finalize': 'Tapusin ang Konsultasyon',
   'ph.finalized': 'Natapos na ang konsultasyon.',
   'ph.readonlyNote': 'Itinala ng nars ang mga resulta ng eksaminasyon. Kumpletuhin ang diyagnosis, gamot at paggamot.',
+  'ph.doneTitle': 'Natapos na ang Konsultasyon!',
+  'ph.doneText': 'Matagumpay na nai-save ang medical consultation sa mga record ng pasyente.',
+  'ph.doneDetails': 'Mga Detalye ng Konsultasyon',
+  'ph.donePatient': 'Pangalan ng Pasyente',
+  'ph.donePatientId': 'ID ng Pasyente',
+  'ph.doneDate': 'Petsa ng Konsultasyon',
+  'ph.doneStatus': 'Katayuan',
+  'ph.doneCompleted': 'Tapos na',
+  'ph.donePrint': 'I-print ang Konsultasyon',
+  'ph.doneBack': 'Bumalik sa mga Appointment',
 };

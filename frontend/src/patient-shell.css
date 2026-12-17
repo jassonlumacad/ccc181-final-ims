@@ -764,6 +764,39 @@
   background: #1b5844;
 }
 
+/* Phones and small tablets: smaller logout popup */
+@media (max-width: 768px) {
+  .modal:has(.ps-logout) {
+    width: calc(100% - 64px);
+    max-width: 300px;
+    padding: 20px;
+    border-radius: 14px;
+  }
+
+  .ps-logout .logout-title {
+    margin: 0 0 6px;
+    font-size: 17px;
+  }
+
+  .ps-logout .logout-text {
+    margin: 0 0 20px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .ps-logout .modal-actions {
+    gap: 10px;
+  }
+
+  .ps-logout .modal-actions .btn {
+    min-width: 78px;
+    min-height: 38px;
+    padding: 0 16px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+}
+
 /* =====================================================
    RESPONSIVE DESIGN
    ===================================================== */
