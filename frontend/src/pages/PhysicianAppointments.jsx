@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon';
 import DentistPager from '../components/DentistPager';
-import WalkInModal from '../components/WalkInModal';
 import { formatDate, getAllAppointments, getConsultation } from '../data/appointmentStore';
 import { accountByEmail, nameOf, typeOf, idOf, stampOf } from '../data/dentalData';
 import { PURPOSES, VISIT_KEY } from '../data/staffData';
@@ -58,8 +57,6 @@ export default function PhysicianAppointments() {
   const { t, lang } = useLanguage();
   const navigate = useNavigate();
 
-  const [, setRev] = useState(0); // bump to re-read the saved data
-  const [showWalkIn, setShowWalkIn] = useState(false);
   const [tab, setTab] = useState('consult');
   const [search, setSearch] = useState('');
   const [type, setType] = useState('all');
@@ -114,9 +111,6 @@ export default function PhysicianAppointments() {
           <h1 className="dn-title">{t('ph.apptTitle')}</h1>
           <p className="dn-sub">{t('dn.apptSub')}</p>
         </div>
-        <button type="button" className="ck-btn solid ph-walkin" onClick={() => setShowWalkIn(true)}>
-          <span aria-hidden="true">+</span> {t('ph.walkIn')}
-        </button>
       </div>
 
       <div className="ph-tabs" role="tablist">
@@ -218,16 +212,6 @@ export default function PhysicianAppointments() {
           <span>{t('dn.showing', { from: start + 1, to: start + shown.length, total: list.length })}</span>
           <DentistPager page={cur} pages={pages} onPage={setPage} />
         </div>
-      )}
-
-      {showWalkIn && (
-        <WalkInModal
-          onClose={() => setShowWalkIn(false)}
-          onSaved={() => {
-            setShowWalkIn(false);
-            setRev((n) => n + 1);
-          }}
-        />
       )}
     </div>
   );

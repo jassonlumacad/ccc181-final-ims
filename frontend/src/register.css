@@ -359,3 +359,190 @@ select.rg-input {
 @media (prefers-reduced-motion: reduce) {
   .rg-btn, .rg-input, .rg-upload { transition: none; }
 }
+
+/* ===== Data Privacy Notice ===== */
+.rg-linkbtn {
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--rg-green-900);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.rg-linkbtn:hover { color: var(--rg-green-700); }
+.rg-linkbtn:focus-visible { outline: 2px solid var(--rg-green-700); outline-offset: 2px; border-radius: 4px; }
+
+.rg-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 40, 32, 0.55);
+}
+.rg-modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px;
+  max-height: 92vh;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+
+/* Dark green title bar */
+.rg-modal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 22px;
+  background: var(--rg-green-900);
+  color: #fff;
+}
+.rg-modal-bar h2 {
+  margin: 0;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+}
+.rg-modal-x {
+  padding: 0 4px;
+  font-size: 28px;
+  line-height: 1;
+  color: #fff;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.rg-modal-x:hover { opacity: 0.8; }
+
+.rg-modal-scroll {
+  flex: 1;
+  padding: 18px 22px 8px;
+  overflow-y: auto;
+}
+
+/* Logo + IMS + university name */
+.rg-modal-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #dfe8e3;
+}
+.rg-modal-logo {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  object-fit: cover;
+}
+.rg-modal-ims {
+  display: block;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--rg-green-900);
+}
+.rg-modal-brand span {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #26332e;
+}
+
+.rg-modal-intro {
+  margin: 0 0 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #26332e;
+}
+
+/* Numbered sections with round icons */
+.rg-priv-sec {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.rg-priv-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #dcefe5;
+  color: var(--rg-green-900);
+}
+.rg-priv-sec h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--rg-green-700);
+}
+.rg-priv-sec p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #26332e;
+}
+
+/* DPO info box */
+.rg-modal-contact {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 6px 0 16px;
+  padding: 14px 16px;
+  background: #dcebe4;
+  border-radius: 10px;
+  color: var(--rg-green-900);
+}
+.rg-modal-contact svg { flex-shrink: 0; margin-top: 2px; }
+.rg-modal-contact span {
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #26332e;
+}
+.rg-modal-contact strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #1b2a24;
+}
+
+.rg-modal-read {
+  align-items: center;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.rg-modal-read strong { color: #1b2a24; }
+
+.rg-modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 22px 20px;
+}
+.rg-modal-foot .rg-btn { min-width: 118px; }
+
+@media (max-width: 720px) {
+  .rg-modal-bar, .rg-modal-scroll, .rg-modal-foot { padding-left: 16px; padding-right: 16px; }
+  .rg-modal-logo { width: 56px; height: 56px; }
+  .rg-modal-ims { font-size: 24px; }
+  .rg-priv-sec { gap: 12px; }
+  .rg-priv-ic { width: 40px; height: 40px; }
+  .rg-modal-foot .rg-btn { flex: 1; }
+}
