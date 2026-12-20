@@ -217,6 +217,21 @@ const en = {
   'reg.errFileSize': 'File is too large. Maximum is {mb} MB.',
   'reg.errSave': 'Could not save your account (the uploaded file may be too large). Try a smaller file.',
 
+  /* ---- Data Privacy Notice pop-up ---- */
+  'reg.privTitle': 'Data Privacy Notice',
+  'reg.privOrg': 'Mindanao State University at Naawan',
+  'reg.privIntro': 'Your privacy is important to us. This notice explains how IMS collects, uses, and protects your personal and health information in accordance with the Data Privacy Act of 2012 (RA 10173).',
+  'reg.priv1T': '1. Information We Collect',
+  'reg.priv1B': 'We may collect personal information such as your name, email address, student ID, and health-related information.',
+  'reg.priv2T': '2. Use and Protection of Information',
+  'reg.priv2B': 'Your information is used for account management and is protected with appropriate security measures.',
+  'reg.priv3T': '3. Your Privacy Rights',
+  'reg.priv3B': 'You have the right to access, correct, and request the deletion of your personal information, subject to applicable laws.',
+  'reg.privContact': 'For more details, you may contact the MSU Data Protection Officer (DPO).',
+  'reg.privEmail': 'Email: dpo@msunaawan.edu.ph',
+  'reg.privRead': 'I have read and understood the Data Privacy Notice.',
+  'reg.privClose': 'Close',
+
   /* ---- Forgot password ---- */
   'fp.title': 'Forgot Password',
   'fp.sub': 'Enter your registered email and we\'ll send you a verification code.',
@@ -462,6 +477,21 @@ const tl = {
   'reg.errEmailUsed': 'Narehistro na ang email na ito',
   'reg.errFileSize': 'Masyadong malaki ang file. Ang pinakamalaki ay {mb} MB.',
   'reg.errSave': 'Hindi na-save ang iyong account (maaaring masyadong malaki ang na-upload na file). Subukan ang mas maliit na file.',
+
+  /* ---- Data Privacy Notice pop-up ---- */
+  'reg.privTitle': 'Data Privacy Notice',
+  'reg.privOrg': 'Mindanao State University at Naawan',
+  'reg.privIntro': 'Mahalaga sa amin ang iyong privacy. Ipinapaliwanag ng notice na ito kung paano kinokolekta, ginagamit, at pinoprotektahan ng IMS ang iyong personal at pangkalusugang impormasyon alinsunod sa Data Privacy Act of 2012 (RA 10173).',
+  'reg.priv1T': '1. Impormasyong Aming Kinokolekta',
+  'reg.priv1B': 'Maaari kaming mangolekta ng personal na impormasyon tulad ng iyong pangalan, email address, student ID, at impormasyong may kaugnayan sa kalusugan.',
+  'reg.priv2T': '2. Paggamit at Proteksyon ng Impormasyon',
+  'reg.priv2B': 'Ginagamit ang iyong impormasyon para sa pamamahala ng account at pinoprotektahan ito ng angkop na mga hakbang sa seguridad.',
+  'reg.priv3T': '3. Ang Iyong mga Karapatan sa Privacy',
+  'reg.priv3B': 'May karapatan kang ma-access, iwasto, at hilingin ang pagbura ng iyong personal na impormasyon, alinsunod sa mga umiiral na batas.',
+  'reg.privContact': 'Para sa karagdagang detalye, maaari mong kontakin ang MSU Data Protection Officer (DPO).',
+  'reg.privEmail': 'Email: dpo@msunaawan.edu.ph',
+  'reg.privRead': 'Nabasa at naintindihan ko ang Data Privacy Notice.',
+  'reg.privClose': 'Isara',
 
   /* ---- Forgot password ---- */
   'fp.title': 'Nakalimutan ang Password',

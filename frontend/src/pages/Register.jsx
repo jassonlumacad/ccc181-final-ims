@@ -4,6 +4,7 @@ import { users } from '../data/mockData';
 import EyeIcon from '../components/EyeIcon';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import { useLanguage } from '../i18n/LanguageContext';
+import logo from '../assets/logo.jpg';
 import '../register.css';
 
 /* ---------- EDIT THESE LISTS to match your school ---------- */
@@ -24,6 +25,13 @@ const YEAR_LEVELS = {
 
 const ACCEPTED_DOCS_LEFT = ['reg.doc.enrollment', 'reg.doc.regForm', 'reg.doc.studentId'];
 const ACCEPTED_DOCS_RIGHT = ['reg.doc.admission', 'reg.doc.proof'];
+
+/* Sections of the Data Privacy Notice popup (see "reg.priv*" in translations.js) */
+const PRIVACY_SECTIONS = [
+  { icon: 'user', title: 'reg.priv1T', body: 'reg.priv1B' },
+  { icon: 'shield', title: 'reg.priv2T', body: 'reg.priv2B' },
+  { icon: 'scale', title: 'reg.priv3T', body: 'reg.priv3B' },
+];
 
 /* ---------- The "I am a" menu ---------- */
 const GROUPS = {
@@ -57,6 +65,10 @@ function Svg({ size = 16, children }) {
 const UserPlusIcon = (p) => <Svg {...p}><circle cx="9" cy="8" r="4" /><path d="M2 21a7 7 0 0 1 14 0" /><path d="M19 8v6M16 11h6" /></Svg>;
 const FileIcon = (p) => <Svg {...p}><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z" /><path d="M14 3v5h5" /></Svg>;
 const InfoIcon = (p) => <Svg {...p}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></Svg>;
+const ShieldIcon = (p) => <Svg {...p}><path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3Z" /><path d="m9 12 2 2 4-4" /></Svg>;
+const PersonIcon = (p) => <Svg {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></Svg>;
+const ScaleIcon = (p) => <Svg {...p}><path d="M12 3v18" /><path d="M8 21h8" /><path d="M5 7h14" /><path d="M7 7l-3 7a3 3 0 0 0 6 0L7 7Z" /><path d="M17 7l-3 7a3 3 0 0 0 6 0l-3-7Z" /></Svg>;
+const PRIV_ICONS = { user: PersonIcon, shield: ShieldIcon, scale: ScaleIcon };
 
 /* ---------- Fields that change with the role ----------
    label / ph / blank are translation KEYS (see "reg.f.*", "reg.ph.*", "reg.blank.*") */
@@ -150,6 +162,7 @@ export default function Register() {
   const [form, setForm] = useState({});
   const [showPw, setShowPw] = useState({});
   const [agree, setAgree] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false); // Data Privacy Notice pop-up
   // errors are stored as { key, vars } so they re-translate when the language changes
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(''); // a translation key
@@ -195,6 +208,21 @@ export default function Register() {
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
   }, []);
+
+  // Privacy pop-up: close with Esc, and stop the page behind it from scrolling
+  useEffect(() => {
+    if (!showPrivacy) return undefined;
+    function onKey(e) {
+      if (e.key === 'Escape') setShowPrivacy(false);
+    }
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [showPrivacy]);
 
   const set = (name, value) => setForm((f) => ({ ...f, [name]: value }));
 
@@ -607,7 +635,19 @@ export default function Register() {
                   <label className="rg-check rg-check-inline">
                     <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
                     <span>
-                      {t('reg.agreePrefix')} <strong>{t('reg.agreeLink')}</strong>{' '}
+                      {t('reg.agreePrefix')}{' '}
+                      <button
+                        type="button"
+                        className="rg-linkbtn"
+                        onClick={(e) => {
+                          // Open the notice without ticking the checkbox
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setShowPrivacy(true);
+                        }}
+                      >
+                        {t('reg.agreeLink')}
+                      </button>{' '}
                       <span className="rg-req">*</span>
                     </span>
                   </label>
@@ -629,6 +669,82 @@ export default function Register() {
           )}
         </div>
       </div>
+
+      {/* ===== Data Privacy Notice pop-up ===== */}
+      {showPrivacy && (
+        <div className="rg-modal-backdrop" onClick={() => setShowPrivacy(false)}>
+          <div
+            className="rg-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="rg-priv-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="rg-modal-bar">
+              <h2 id="rg-priv-title">{t('reg.privTitle')}</h2>
+              <button
+                type="button"
+                className="rg-modal-x"
+                onClick={() => setShowPrivacy(false)}
+                aria-label={t('common.close')}
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="rg-modal-scroll">
+              <div className="rg-modal-brand">
+                <img src={logo} alt="" className="rg-modal-logo" />
+                <div>
+                  <strong className="rg-modal-ims">IMS</strong>
+                  <span>{t('reg.privOrg')}</span>
+                </div>
+              </div>
+
+              <p className="rg-modal-intro">{t('reg.privIntro')}</p>
+
+              {PRIVACY_SECTIONS.map((s) => {
+                const SectionIcon = PRIV_ICONS[s.icon];
+                return (
+                  <section key={s.title} className="rg-priv-sec">
+                    <span className="rg-priv-ic"><SectionIcon size={20} /></span>
+                    <div>
+                      <h3>{t(s.title)}</h3>
+                      <p>{t(s.body)}</p>
+                    </div>
+                  </section>
+                );
+              })}
+
+              <div className="rg-modal-contact">
+                <InfoIcon size={18} />
+                <div>
+                  <span>{t('reg.privContact')}</span>
+                  <strong>{t('reg.privEmail')}</strong>
+                </div>
+              </div>
+
+              <label className="rg-check rg-modal-read">
+                <input
+                  type="checkbox"
+                  checked={agree}
+                  onChange={(e) => {
+                    setAgree(e.target.checked);
+                    if (e.target.checked) setErrors((x) => ({ ...x, agree: undefined }));
+                  }}
+                />
+                <strong>{t('reg.privRead')}</strong>
+              </label>
+            </div>
+
+            <div className="rg-modal-foot">
+              <button type="button" className="rg-btn rg-btn-primary" onClick={() => setShowPrivacy(false)}>
+                {t('reg.privClose')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
