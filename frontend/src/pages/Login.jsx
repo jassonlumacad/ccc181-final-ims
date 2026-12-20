@@ -4,29 +4,12 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { users } from '../data/mockData';
 import Modal from '../components/Modal';
 import logo from '../assets/logo.jpg';
-import EyeIcon from '../components/EyeIcon';
+import msun from '../assets/msun-logo.png';
+import photo from '../assets/infirmary.jpg';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import { useLanguage } from '../i18n/LanguageContext';
 import '../login.css';
 import { homeFor } from '../data/roleHome';
-
-/* Small inline icons so we don't depend on names missing from your Icon component */
-function MailIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="m3 7 9 6 9-6" />
-    </svg>
-  );
-}
-function LockIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="4" y="11" width="16" height="10" rx="2" />
-      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-    </svg>
-  );
-}
 
 export default function Login() {
   const { t } = useLanguage();
@@ -74,7 +57,7 @@ export default function Login() {
 
     localStorage.setItem('user', JSON.stringify(user));
 
-        // The account's role decides where it lands (see data/roleHome.js)
+    // The account's role decides where it lands (see data/roleHome.js)
     navigate(homeFor(user.role));
   }
 
@@ -87,117 +70,110 @@ export default function Login() {
       )}
 
       <div className="auth">
-        {/* ---------- Brand panel (desktop only) ---------- */}
-        <aside className="auth-brand" aria-hidden="false">
-          <div className="auth-brand-top">
-            <img src={logo} alt="IMS logo" className="auth-logo" />
-            <span className="auth-brand-name">{t('login.brandName')}</span>
-          </div>
-
-          <div className="auth-brand-copy">
-            <h2>{t('login.brandTitle')}</h2>
-            <ul>
-              <li>{t('login.brandPoint1')}</li>
-              <li>{t('login.brandPoint2')}</li>
-              <li>{t('login.brandPoint3')}</li>
-            </ul>
-          </div>
-
-          <svg className="auth-ecg" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true">
-            <path
-              pathLength="1"
-              d="M0 70 H150 q10 -14 20 0 H200 L212 76 L228 14 L244 108 L256 70 H290 q18 -26 36 0 H600"
-            />
-          </svg>
-        </aside>
-
-        {/* ---------- Form side ---------- */}
-        <main className="auth-main">
-          {/* Language selector: top of the form side, left of the Help button */}
-          <LanguageSwitcher className="lang-switch--floating" />
-
-          <button type="button" className="auth-help" onClick={() => setShowHelp(true)}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7" />
-              <path d="M12 17h.01" />
-            </svg>
-            {t('common.help')}
-          </button>
-
-          <div className="auth-card">
-            {/* Shown on phones/tablets, where the brand panel is hidden */}
-            <div className="auth-mobile-brand">
-              <img src={logo} alt="IMS logo" className="auth-logo" />
-              <span>{t('login.brandName')}</span>
+        {/* ---------- Top bar ---------- */}
+        <header className="auth-top">
+          <Link to="/" className="auth-top-brand">
+            <img src={msun} alt="Mindanao State University at Naawan seal" className="auth-seal" />
+            <span className="auth-brand-divider" aria-hidden="true" />
+            <img src={logo} alt="" className="auth-logo" />
+            <div>
+              <div className="auth-top-name">{t('login.brandName')}</div>
+              <div className="auth-top-sub">{t('landing.brandSub')}</div>
             </div>
+          </Link>
 
-            <h1 className="auth-title">{t('login.title')}</h1>
-            <p className="auth-sub">{t('login.subtitle')}</p>
+          <nav className="auth-top-nav">
+            <button type="button" className="auth-help" onClick={() => setShowHelp(true)} aria-label={t('common.help')}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7" />
+                <path d="M12 17h.01" />
+              </svg>
+              <span className="auth-help-label">{t('common.help')}</span>
+            </button>
+            <span className="auth-top-divider" aria-hidden="true" />
+            <LanguageSwitcher />
+          </nav>
+        </header>
 
-            {formError && <div className="auth-alert" role="alert">{t(formError)}</div>}
+        <div className="auth-body">
+          {/* ---------- Brand panel (desktop only) ---------- */}
+          <aside className="auth-brand">
+            <div className="auth-brand-copy">
+              <div className="auth-eyebrow">{t('landing.office')}</div>
+              <h2>{t('login.brandTitle')}</h2>
+              <p>{t('login.heroText')}</p>
+            </div>
+            <div className="auth-brand-photo">
+              <img src={photo} alt="" />
+            </div>
+          </aside>
 
-            <form onSubmit={handleLogin} noValidate>
-              <div className="auth-field">
-                <label htmlFor="email">{t('login.email')}</label>
-                <div className="auth-input-wrap">
-                  <span className="auth-input-icon"><MailIcon /></span>
+          {/* ---------- Form side ---------- */}
+          <main className="auth-main">
+            <div className="auth-card">
+              <Link to="/" className="auth-back">
+                <span aria-hidden="true">←</span> {t('login.backHome')}
+              </Link>
+
+              <h1 className="auth-title">{t('login.title')}</h1>
+              <p className="auth-sub">{t('login.subtitle')}</p>
+
+              {formError && <div className="auth-alert" role="alert">{t(formError)}</div>}
+
+              <form onSubmit={handleLogin} noValidate>
+                <div className="auth-field">
+                  <label htmlFor="email">{t('login.email')}</label>
                   <input
                     id="email"
                     className={`auth-input ${errors.email ? 'error' : ''}`}
                     type="email"
                     autoComplete="email"
-                    placeholder={t('login.emailPlaceholder')}
+                    placeholder={t('login.emailPh')}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
+                  {errors.email && <div className="auth-error">{t(errors.email)}</div>}
                 </div>
-                {errors.email && <div className="auth-error">{t(errors.email)}</div>}
-              </div>
 
-              <div className="auth-field">
-                <div className="auth-label-row">
-                  <label htmlFor="password">{t('login.password')}</label>
-                  <Link to="/forgot-password" className="auth-link">{t('login.forgot')}</Link>
+                <div className="auth-field">
+                  <div className="auth-label-row">
+                    <label htmlFor="password">{t('login.password')}</label>
+                    <Link to="/forgot-password" className="auth-link">{t('login.forgot')}</Link>
+                  </div>
+                  <div className="auth-input-wrap">
+                    <input
+                      id="password"
+                      className={`auth-input has-toggle ${errors.password ? 'error' : ''}`}
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      placeholder={t('login.passwordPlaceholder')}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="auth-toggle"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
+                    >
+                      {showPassword ? t('login.hide') : t('login.show')}
+                    </button>
+                  </div>
+                  {errors.password && <div className="auth-error">{t(errors.password)}</div>}
                 </div>
-                <div className="auth-input-wrap">
-                  <span className="auth-input-icon"><LockIcon /></span>
-                  <input
-                    id="password"
-                    className={`auth-input has-toggle ${errors.password ? 'error' : ''}`}
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    placeholder={t('login.passwordPlaceholder')}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    className="auth-toggle"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
-                  >
-                    <EyeIcon off={showPassword} />
-                  </button>
-                </div>
-                {errors.password && <div className="auth-error">{t(errors.password)}</div>}
-              </div>
 
-              <button type="submit" className="auth-btn">{t('login.submit')}</button>
-            </form>
+                <button type="submit" className="auth-btn">{t('login.submit')}</button>
+              </form>
 
-            <p className="auth-switch">
-              {t('login.newHere')} <Link to="/register" className="auth-link">{t('login.createAccount')}</Link>
-            </p>
+              <p className="auth-switch">
+                {t('login.newHere')} <Link to="/register" className="auth-link">{t('login.createAccount')}</Link>
+              </p>
 
-            <p className="auth-privacy">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z" />
-              </svg>
-              {t('login.privacy')}
-            </p>
-          </div>
-        </main>
+              <p className="auth-privacy">{t('login.privacyNote')}</p>
+            </div>
+          </main>
+        </div>
       </div>
 
       {showHelp && (
