@@ -83,6 +83,7 @@ export default function Login() {
           </Link>
 
           <nav className="auth-top-nav">
+            <Link to="/#services" className="auth-nav-link">{t('landing.about')}</Link>
             <button type="button" className="auth-help" onClick={() => setShowHelp(true)} aria-label={t('common.help')}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="9" />

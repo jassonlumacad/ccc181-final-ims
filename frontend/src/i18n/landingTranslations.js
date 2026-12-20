@@ -1,4 +1,5 @@
 export const landingEn = {
+  'landing.about': 'About',
   'landing.brandSub': 'Mindanao State University at Naawan',
   'landing.office': 'Office of Medical and Health Services',
   'landing.title': 'Care beyond the classroom.',
@@ -16,13 +17,14 @@ export const landingEn = {
   'landing.footer': 'Office of Medical and Health Services — MSU-Naawan',
   'login.backHome': 'Back to home',
   'login.heroText': 'Convenient campus healthcare, from scheduling your next visit to accessing your issued medical documents.',
-  'login.emailPh': 'Enter your university email',
-  'login.privacyNote': 'Access your IMS account using your university email.',
+  'login.emailPh': 'Enter your registered email',
+  'login.privacyNote': 'Access your IMS account using your registered email.',
   'login.show': 'Show',
   'login.hide': 'Hide',
 };
 
 export const landingTl = {
+  'landing.about': 'Tungkol',
   'landing.brandSub': 'Mindanao State University at Naawan',
   'landing.office': 'Tanggapan ng Medical at Health Services',
   'landing.title': 'Pangangalagang higit pa sa silid-aralan.',
@@ -40,8 +42,8 @@ export const landingTl = {
   'landing.footer': 'Tanggapan ng Medical at Health Services — MSU-Naawan',
   'login.backHome': 'Bumalik sa home',
   'login.heroText': 'Maginhawang pangangalagang pangkampus, mula sa pag-iskedyul ng susunod mong pagbisita hanggang sa pagkuha ng iyong mga inilabas na medical document.',
-  'login.emailPh': 'Ilagay ang iyong university email',
-  'login.privacyNote': 'I-access ang iyong IMS account gamit ang iyong university email.',
+  'login.emailPh': 'Ilagay ang iyong rehistradong email',
+  'login.privacyNote': 'I-access ang iyong IMS account gamit ang iyong rehistradong email.',
   'login.show': 'Ipakita',
   'login.hide': 'Itago',
 };

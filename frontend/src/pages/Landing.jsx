@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import Icon from '../components/Icon';
 import Modal from '../components/Modal';
@@ -29,6 +29,11 @@ export default function Landing() {
   const location = useLocation();
   const [showHelp, setShowHelp] = useState(false);
 
+  // The login page's "About" link comes here (/#services)
+  useEffect(() => {
+    if (location.hash === '#services') document.getElementById('services')?.scrollIntoView();
+  }, [location.hash]);
+
   // Logout navigates to "/" with a "logged out" flag. Pass it on to the login page so its toast still shows.
   if (location.state?.loggedOut) {
     return <Navigate to="/login" replace state={location.state} />;
@@ -56,7 +61,7 @@ export default function Landing() {
         </div>
 
         <nav className="landing-nav">
-          <LanguageSwitcher />
+          <a href="#services" className="landing-nav-link" onClick={scrollToServices}>{t('landing.about')}</a>
           <button type="button" className="landing-nav-btn" onClick={() => setShowHelp(true)} aria-label={t('common.help')}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
@@ -66,6 +71,7 @@ export default function Landing() {
             <span className="landing-help-label">{t('common.help')}</span>
           </button>
           <Link to="/login" className="landing-nav-link">{t('login.submit')}</Link>
+          <LanguageSwitcher />
         </nav>
       </header>
 
