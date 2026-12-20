@@ -1,3 +1,4 @@
+import { walkInEn, walkInTl } from './walkInTranslations';
 export const clerkEn = {
   'ck.profileName': 'Infirmary Clerk',
 
@@ -69,8 +70,9 @@ export const clerkEn = {
   'ck.lockedHint': 'This field cannot be changed.',
   'ck.emailLocked': 'The email is the patient\'s login, so it cannot be changed here.',
 
-  /* Patient records */
+    /* Patient records */
   'ck.recTitle': 'Patient Records',
+  ...walkInEn,
 };
 
 export const clerkTl = {
@@ -146,4 +148,5 @@ export const clerkTl = {
 
   /* Patient records */
   'ck.recTitle': 'Mga Record ng Pasyente',
+  ...walkInTl,
 };

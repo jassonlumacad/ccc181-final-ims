@@ -5,13 +5,28 @@ import DentistPager from '../components/DentistPager';
 import WalkInModal from '../components/WalkInModal';
 import { formatDate, fromISODate, getAllAppointments, getNewAppointmentKeys, apptKey } from '../data/appointmentStore';
 import { accountByEmail, nameOf, typeOf, idOf, stampOf } from '../data/dentalData';
-import { PURPOSES, VISIT_KEY } from '../data/staffData';
+import { PURPOSES } from '../data/staffData';
 import { useLanguage } from '../i18n/LanguageContext';
 import { tPurpose, tDate } from '../i18n/helpers';
 
 const PAGE_SIZE = 6;
 // "Other" is free text, so it can't be a filter
 const FILTER_PURPOSES = PURPOSES.filter((p) => p !== 'Other');
+
+// Status badge: label key + colour class (the classes already exist in index.css)
+const STATUS_KEY = {
+  Pending: 'status.pending',
+  Confirmed: 'status.confirmed',
+  Completed: 'status.completed',
+  Cancelled: 'status.cancelled',
+};
+const STATUS_CLASS = {
+  Pending: 'badge-pending',
+  Confirmed: 'badge-confirmed',
+  Completed: 'badge-completed',
+  Cancelled: 'badge-cancelled',
+  'No-Show': 'badge-cancelled',
+};
 
 /* Small inline icons for the filter bar (so we don't depend on names missing from your Icon component) */
 function BarsIcon() {
@@ -55,7 +70,6 @@ export default function ClerkAppointments() {
   const [page, setPage] = useState(1);
   const [newOnly, setNewOnly] = useState(false);
   const [showWalkIn, setShowWalkIn] = useState(Boolean(location.state?.walkIn));
-  const [toast, setToast] = useState(''); // a translation key
   const dateRef = useRef(null);
   const newKeys = getNewAppointmentKeys('clerk');
 
@@ -64,12 +78,6 @@ export default function ClerkAppointments() {
   useEffect(() => {
     if (location.state?.walkIn) navigate(location.pathname, { replace: true, state: null });
   }, [location.pathname, location.state, navigate]);
-
-  useEffect(() => {
-    if (!toast) return undefined;
-    const timer = setTimeout(() => setToast(''), 3500);
-    return () => clearTimeout(timer);
-  }, [toast]);
 
   const todayStr = formatDate(new Date());
 
@@ -145,8 +153,6 @@ export default function ClerkAppointments() {
         </button>
       </div>
 
-      {toast && <div className="dn-toast" role="status">✓ {t(toast)}</div>}
-
       <div className="dn-filters">
         {(newKeys.size > 0 || newOnly) && (
           <button
@@ -219,7 +225,7 @@ export default function ClerkAppointments() {
             <button
               key={`${a.email}-${a.id}`}
               type="button"
-              className="dn-row ck-row"
+              className="dn-row ck-row ck-row-b"
               onClick={() => navigate(`/clerk/appointments/${encodeURIComponent(a.email)}/${a.id}`)}
             >
               <span className="dn-avatar"><Icon name="user" size={16} /></span>
@@ -228,10 +234,7 @@ export default function ClerkAppointments() {
                   {nameOf(acc, a.email)}
                   {newKeys.has(apptKey(a)) && <span className="nu-new">{t('nu.new')}</span>}
                 </strong>
-                <small>
-                  {t(`role.${typeOf(acc)}`)}
-                  {a.walkIn && ` · ${t(VISIT_KEY[a.visitType] || 'ck.visit.walkin')}`}
-                </small>
+                <small>{t(`role.${typeOf(acc)}`)}</small>
               </span>
               <span className="dn-row-when ck-iconcell">
                 <Icon name="calendar" size={15} />
@@ -239,7 +242,15 @@ export default function ClerkAppointments() {
               </span>
               <span className="dn-row-what ck-iconcell">
                 <Icon name="stethoscope" size={15} />
-                {tPurpose(t, a.purpose)}
+                <span className="ck-what">
+                  {tPurpose(t, a.purpose)}
+                  <small>{a.walkIn ? t('ck.visit.walkin') : t('ck.wiBooked')}</small>
+                </span>
+              </span>
+              <span className="dn-row-status">
+                <span className={`badge ${STATUS_CLASS[a.status] || 'badge-completed'}`}>
+                  {STATUS_KEY[a.status] ? t(STATUS_KEY[a.status]) : a.status}
+                </span>
               </span>
               <span className="dn-chev">›</span>
             </button>
@@ -258,8 +269,9 @@ export default function ClerkAppointments() {
         <WalkInModal
           onClose={() => setShowWalkIn(false)}
           onSaved={() => {
+            // The pop-up already showed "Walk-in Recorded!". Close it and show the list from the top.
             setShowWalkIn(false);
-            setToast('ck.walkInSaved');
+            setPage(1);
           }}
         />
       )}
