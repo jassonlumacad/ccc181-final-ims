@@ -1,0 +1,65 @@
+/* Record Walk-in pop-up + the status badge / sub-label in the clerk appointment list.
+   Everything is prefixed "wi-" or scoped to .ck-row-b so it can't collide with other styles.
+   The shared "ck-" form styles stay in clerk.css. */
+
+/* ---------- Pop-up form ---------- */
+.wi-form { gap: 10px; }
+.wi-profile { margin: 0; padding: 0; border: 0; min-width: 0; }
+.wi-profile legend { margin-bottom: 8px; padding: 0; font-size: 12px; font-weight: 700; color: #26332e; }
+.wi-radios { display: flex; flex-wrap: wrap; gap: 8px 36px; }
+.wi-radios label { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: #26332e; cursor: pointer; }
+.wi-radios input { width: 16px; height: 16px; margin: 0; accent-color: var(--green-900, #17483a); cursor: pointer; }
+
+.wi-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.wi-hint { margin: 8px 0 0; font-size: 11px; color: #6b7c74; }
+.wi-grid2 + .wi-hint { margin-top: 0; }
+
+/* Search results and the chosen patient */
+.wi-results {
+  margin: 6px 0 0; padding: 4px; list-style: none; max-height: 190px; overflow-y: auto;
+  border: 1px solid #d5dfda; border-radius: 8px; background: #fff;
+}
+.wi-results button {
+  display: grid; width: 100%; padding: 8px 10px; border: 0; border-radius: 6px; background: none;
+  font: inherit; text-align: left; cursor: pointer;
+}
+.wi-results button:hover, .wi-results button:focus-visible { background: #eef5f1; outline: none; }
+.wi-results strong { font-size: 12px; color: #26332e; }
+.wi-results small { font-size: 11px; color: #6b7c74; }
+.wi-empty { padding: 10px; font-size: 12px; color: #6b7c74; }
+.wi-selected {
+  display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 10px 12px;
+  border-radius: 8px; background: #e3f0ea; font-size: 12px; font-weight: 700; color: #17483a;
+}
+.wi-selected svg { flex-shrink: 0; }
+
+/* ---------- Confirmation ---------- */
+.wi-done { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.wi-done-icon {
+  display: flex; align-items: center; justify-content: center; width: 46px; height: 46px;
+  border-radius: 50%; background: #1f6b4f; color: #fff;
+}
+.wi-done h3 { margin: 6px 0 0; font-size: 20px; color: #17483a; }
+.wi-done p { margin: 0 0 8px; font-size: 12px; color: #6b7c74; }
+.wi-sum { width: 100%; margin: 4px 0 12px; display: grid; gap: 10px; }
+.wi-sum div { display: flex; justify-content: space-between; gap: 16px; font-size: 12px; }
+.wi-sum dt { color: #6b7c74; }
+.wi-sum dd { margin: 0; font-weight: 700; text-align: right; color: #17483a; }
+.wi-wide { width: 100%; padding: 12px; }
+
+/* ---------- Appointment list: purpose sub-label + status badge ---------- */
+.ck-what { display: grid; gap: 1px; }
+.ck-what small { font-size: 11px; color: #6b7c74; }
+
+.dn-row.ck-row.ck-row-b {
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr) auto auto;
+}
+.ck-row-b .dn-row-status { justify-self: end; }
+
+@media (max-width: 700px) {
+  .wi-grid2 { grid-template-columns: 1fr; }
+  .dn-row.ck-row.ck-row-b { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .dn-row.ck-row-b .dn-row-status { grid-column: 2; grid-row: 4; justify-self: start; }
+  .dn-row.ck-row-b .dn-avatar { grid-row: 1 / span 4; }
+  .dn-row.ck-row-b .dn-chev { grid-row: 1 / span 4; }
+}
