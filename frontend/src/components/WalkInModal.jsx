@@ -11,6 +11,7 @@ import { tDate } from '../i18n/helpers';
 import '../walkin.css';
 
 const PATIENT_TYPES = ['student', 'employee', 'outsider'];
+const phoneOk = (v) => /^\+?[\d\s-]{7,15}$/.test(String(v).trim());
 const DEFAULT_PURPOSE = PURPOSES.includes('Medical Consultation') ? 'Medical Consultation' : '';
 // The design has one locked visit type, "Walk-in (Emergency)"
 const WALKIN_TYPE = VISIT_TYPES.find((v) => /walk/i.test(v)) || VISIT_TYPES[0] || 'Walk-in';
@@ -47,6 +48,16 @@ function createBasicProfile({ type, first, middle, last, contact }) {
   return profile.email;
 }
 
+// Undo createBasicProfile when the visit could not be saved
+function removeProfile(email) {
+  try {
+    const list = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+    localStorage.setItem('registeredUsers', JSON.stringify(list.filter((u) => u.email !== email)));
+  } catch {
+    // nothing more we can do
+  }
+}
+
 export default function WalkInModal({ onClose, onSaved }) {
   const { t, lang } = useLanguage();
   const [mode, setMode] = useState('existing'); // 'existing' | 'new'
@@ -56,6 +67,8 @@ export default function WalkInModal({ onClose, onSaved }) {
   const [form, setForm] = useState({ purpose: DEFAULT_PURPOSE, dental: '', reason: '' });
   const [errors, setErrors] = useState({}); // values are translation keys
   const [done, setDone] = useState(null); // set after saving: shows the confirmation
+  const [failed, setFailed] = useState(null); // set when saving fails: shows the retry pop-up
+  const [banner, setBanner] = useState(''); // red message at the top of the form (a translation key)
 
   const patients = getPatientAccounts();
   const chosen = patients.find((u) => u.email === patient);
@@ -66,7 +79,10 @@ export default function WalkInModal({ onClose, onSaved }) {
         .slice(0, 5)
     : [];
 
-  const clearError = (key) => setErrors((x) => ({ ...x, [key]: '' }));
+  const clearError = (key) => {
+    setErrors((x) => ({ ...x, [key]: '' }));
+    setBanner('');
+  };
 
   function switchMode(next) {
     setMode(next);
@@ -107,14 +123,20 @@ export default function WalkInModal({ onClose, onSaved }) {
       if (!np.type) e.type = 'ck.errType';
       if (!np.first.trim()) e.first = 'ck.errFirst';
       if (!np.last.trim()) e.last = 'ck.errLast';
+      if (np.contact.trim() && !phoneOk(np.contact)) e.contact = 'ck.errContactInvalid';
     }
     if (!form.purpose) e.purpose = 'book.errPurpose';
     if (form.purpose === 'Dental Service' && !form.dental) e.dental = 'ck.errDental';
     if (!form.reason.trim()) e.reason = 'ck.errReason';
     setErrors(e);
-    if (Object.keys(e).length > 0) return;
+    if (Object.keys(e).length > 0) {
+      // Only the contact number is wrong -> "check the highlighted fields"; anything missing -> "complete the required fields"
+      setBanner(Object.keys(e).length === 1 && e.contact ? 'ck.bannerInvalid' : 'ck.bannerMissing');
+      return;
+    }
+    setBanner('');
 
-    const email = mode === 'new' ? createBasicProfile(np) : patient;
+    let email = patient;
 
     // Date and time are the moment the clerk records the walk-in
     const now = new Date();
@@ -135,16 +157,52 @@ export default function WalkInModal({ onClose, onSaved }) {
       visitType: WALKIN_TYPE,
     };
 
-    saveAppointments([appt, ...getAppointments(email)], email);
+    const name = mode === 'new' ? `${np.first.trim()} ${np.last.trim()}` : nameOf(chosen);
+    try {
+      if (mode === 'new') email = createBasicProfile(np);
+      saveAppointments([appt, ...getAppointments(email)], email);
+    } catch {
+      if (mode === 'new' && email !== patient) removeProfile(email);
+      setFailed({ appt, isNew: mode === 'new', name });
+      return;
+    }
 
-    setDone({
-      appt,
-      isNew: mode === 'new',
-      name: mode === 'new' ? `${np.first.trim()} ${np.last.trim()}` : nameOf(chosen),
-    });
+    setDone({ appt, isNew: mode === 'new', name });
   }
 
-  /* ---------- Confirmation: "Walk-in Recorded!" ---------- */
+  /* ---------- Save failed: "Unable to Record Walk-in" ---------- */
+  if (failed) {
+    const rows = [
+      [t('ck.wiSumPatient'), failed.name],
+      [t('ck.wiSumVisit'), t('ck.wiVisitLocked')],
+      [t('ck.wiSumAt'), `${tDate(lang, failed.appt.date)} · ${failed.appt.time}`],
+      [t('ck.wiSumStatus'), t('ck.statusNotSaved')],
+      [t('ck.wiSumProfile'), failed.isNew ? t('ck.wiProfileNew') : t('ck.wiProfileExisting')],
+    ];
+    return (
+      <Modal onClose={onClose}>
+        <div className="wi-done">
+          <span className="wi-done-icon wi-fail-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 6v8M12 18h.01" />
+            </svg>
+          </span>
+          <h3>{t('ck.failTitle')}</h3>
+          <p>{t('ck.failSub')}</p>
+          <dl className="wi-sum">
+            {rows.map(([label, value]) => (
+              <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+            ))}
+          </dl>
+          <button type="button" className="ck-btn solid wi-wide" onClick={() => setFailed(null)}>
+            {t('ck.tryAgain')}
+          </button>
+        </div>
+      </Modal>
+    );
+  }
+
+  /* ---------- Confirmation: "Walk-in Recorded!" ----------
   if (done) {
     const rows = [
       [t('ck.wiSumPatient'), done.name],
@@ -187,6 +245,7 @@ export default function WalkInModal({ onClose, onSaved }) {
           </button>
         </div>
         <p className="modal-sub">{t('ck.wiSub')}</p>
+        {banner && <div className="wi-banner" role="alert">{t(banner)}</div>}
 
         <div className="ck-form wi-form">
           <fieldset className="wi-profile">
@@ -226,7 +285,12 @@ export default function WalkInModal({ onClose, onSaved }) {
               )}
               {!chosen && q && (
                 <ul className="wi-results">
-                  {matches.length === 0 && <li className="wi-empty">{t('ck.wiNoMatch')}</li>}
+                  {matches.length === 0 && (
+                    <li className="wi-empty">
+                      <strong>{t('ck.wiNoMatchTitle')}</strong>
+                      <span>{t('ck.wiNoMatchHint')}</span>
+                    </li>
+                  )}
                   {matches.map((u) => (
                     <li key={u.email}>
                       <button type="button" onClick={() => pick(u)}>
@@ -269,7 +333,8 @@ export default function WalkInModal({ onClose, onSaved }) {
                 </div>
                 <div className="ck-field">
                   <label htmlFor="wi-contact">{t('ck.wiContact')}</label>
-                  <input id="wi-contact" className="ck-input" placeholder={t('ck.wiContactPh')} value={np.contact} onChange={setNew('contact')} />
+                  <input id="wi-contact" className={`ck-input ${errors.contact ? 'error' : ''}`} placeholder={t('ck.wiContactPh')} value={np.contact} onChange={setNew('contact')} />
+                  {errors.contact && <div className="ck-err">{t(errors.contact)}</div>}
                 </div>
               </div>
               <p className="wi-hint">{t('ck.wiNewHint')}</p>
