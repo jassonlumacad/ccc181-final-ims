@@ -2,6 +2,7 @@ import { patientEn, patientTl } from './patientTranslations';
 import { dentalEn, dentalTl } from './dentalTranslations';
 import { clerkEn, clerkTl } from './clerkTranslations';
 import { nurseEn, nurseTl } from './nurseTranslations';
+import { landingEn, landingTl } from './landingTranslations';
 export const LANGUAGES = [
   { code: 'en', short: 'EN', label: 'English' },
   { code: 'tl', short: 'TL', label: 'Tagalog' },
@@ -530,6 +531,6 @@ const tl = {
 };
 
 export const translations = {
-  en: { ...en, ...patientEn, ...dentalEn, ...clerkEn, ...nurseEn },
-  tl: { ...tl, ...patientTl, ...dentalTl, ...clerkTl, ...nurseTl },
+  en: { ...en, ...patientEn, ...dentalEn, ...clerkEn, ...nurseEn, ...landingEn },
+  tl: { ...tl, ...patientTl, ...dentalTl, ...clerkTl, ...nurseTl, ...landingTl },
 };
